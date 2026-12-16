@@ -1,0 +1,21 @@
+import "dotenv/config";
+
+export const config = {
+  port: Number(process.env.PORT ?? 4000),
+  databaseUrl: process.env.DATABASE_URL ?? "",
+  groqApiKey: process.env.GROQ_API_KEY ?? "",
+  resendApiKey: process.env.RESEND_API_KEY ?? "",
+  emailFrom: process.env.EMAIL_FROM ?? "Meterline <reports@meterline.app>",
+  /** Public URL of the deployed React app (Vercel). Used for CTAs. */
+  publicBaseUrl: (process.env.PUBLIC_BASE_URL ?? "http://localhost:5173").replace(
+    /\/$/,
+    "",
+  ),
+  /** Public URL of this API server (Render). Used for /report/:id and /api/og/:id links. */
+  serverPublicUrl: (
+    process.env.SERVER_PUBLIC_URL ?? "http://localhost:4000"
+  ).replace(/\/$/, ""),
+  llmDailySpendCapUsd: Number(process.env.LLM_DAILY_SPEND_CAP_USD ?? 5),
+  clientOrigin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173",
+  nodeEnv: process.env.NODE_ENV ?? "development",
+};

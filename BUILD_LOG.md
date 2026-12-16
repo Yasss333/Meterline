@@ -1,0 +1,17 @@
+# Build log
+
+Hours below are approximate, based on my own record. Day 1 work is recorded retrospectively on Day 2; these dates describe when I worked, not when commits were created.
+
+## Day 1 — 2026-12-15
+**Hours worked:** 2
+**Shipped today:** Created the public GitHub repository and connected it to the local project folder. Most of the session went into understanding the assignment and planning the product rather than writing application code. I started researching existing products and how they approach LLM cost optimization, and worked through what this assignment actually expects me to build.
+**Learned:** The product needs to do more than compare token prices. It needs to turn a team's workload into understandable recommendations, explain the savings, and give users enough evidence to trust them. The customer conversations, business documents, and development process also count toward the assessment.
+**Stuck on:** Narrowing the scope into something I can build in the available time. I also needed to clarify the customer conversation requirement: I need to speak with people who already pay for LLM APIs, rather than find people to pay for my tool. My market research is still preliminary; I have not yet written up a verified competitor comparison.
+**Tomorrow:** Settle the initial stack and structure, start the input and results layout, and connect the frontend to a deterministic calculation API.
+
+## Day 2 — 2026-12-16
+**Hours worked:** 3
+**Shipped today:** Started working around 7:30 PM and spent roughly three hours on the product. Settled on a TypeScript workspace with a React/Vite frontend, an Express backend, and shared validation and calculation code. With AI coding assistance from Devin and Codex, put together the initial landing/input page, workload forms, results layout, and backend routes. Added the assignment rulebook in AGENTS.md. The current implementation includes model data, the savings engine, intake integration code, and report storage/email/sharing scaffolding. Codex corrected a configuration import, removed an unavailable unused SDK import, and handled missing report IDs in the share routes so the preview could build.
+**Learned:** Getting code generated is only the starting point. I still need to check the assumptions behind the numbers and test the actual flow. A temporary copy of today's source built successfully, its 16 shared engine/schema tests passed, and the API returned a sample cost calculation. These checks confirm a working starting point, not that the prices, recommendations, or complete product are ready for submission.
+**Stuck on:** Dependency installation repeatedly hit Windows file locks in the OneDrive project folder, and one attempt also hit an esbuild binary mismatch. The local preview was eventually started from a temporary copy outside OneDrive. Database persistence, AI intake, and transactional email still need configured credentials and end-to-end verification. The source project and preview are separate, so later edits need to be synchronized before retesting.
+**Tomorrow:** Review the generated implementation against the six required features, verify pricing and quality-tier sources, and test the main user journey in the browser. Check CI and the remaining integrations, and arrange the three real customer conversations so the next changes can respond to actual feedback.

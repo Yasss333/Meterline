@@ -1,0 +1,62 @@
+import type {
+  CostReport,
+  IntakeResult,
+  Workload,
+} from "@meterline/shared";
+
+const API = import.meta.env.VITE_API_URL ?? "";
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error ?? `Request failed (${res.status})`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export function parseIntake(text: string): Promise<IntakeResult> {
+  return post("/api/intake", { text });
+}
+
+export function calculate(workload: Workload): Promise<CostReport> {
+  return post("/api/calculate", { workload });
+}
+
+export interface SaveReportPayload {
+  email: string;
+  company?: string;
+  role?: string;
+  spendBand?: string;
+  workload: Workload;
+  results: CostReport;
+}
+
+export interface SaveReportResponse {
+  id: string;
+  reportUrl: string;
+  publicUrl: string;
+  emailSent: boolean;
+  emailNote?: string;
+}
+
+export function saveReport(payload: SaveReportPayload): Promise<SaveReportResponse> {
+  return post("/api/reports", payload);
+}
+
+export interface PublicReport {
+  id: string;
+  createdAt: string;
+  workload: Workload;
+  results: CostReport;
+}
+
+export async function fetchPublicReport(id: string): Promise<PublicReport> {
+  const res = await fetch(`${API}/api/reports/${id}`);
+  if (!res.ok) throw new Error("Report not found");
+  return res.json() as Promise<PublicReport>;
+}

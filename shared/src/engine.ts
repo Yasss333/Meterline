@@ -1,0 +1,307 @@
+import {
+  MODELS,
+  getModel,
+  requiredTier,
+  tierForTask,
+  type ModelSpec,
+} from "./models.js";
+import type {
+  CostReport,
+  LineResult,
+  ModelOption,
+  TaskType,
+  Workload,
+  WorkloadLine,
+} from "./types.js";
+
+/** Flat Meterline committed-use discount applied last, on top of list-price savings. */
+export const COMMITTED_CAPACITY_DISCOUNT = 0.2;
+
+/**
+ * Assumed share of traffic that is "easy" enough to route to an economy model,
+ * per task type. Chosen conservatively: only high-volume, low-judgment tasks
+ * get a nonzero split. See MODEL_TIERS.md for justification.
+ */
+export const EASY_ROUTE_SHARE: Record<TaskType, number> = {
+  classification_extraction: 0.4,
+  summarisation: 0.3,
+  rag_qa: 0.2,
+  chat: 0.1,
+  code_generation: 0,
+  agentic: 0,
+};
+
+interface PriceContext {
+  useCache: boolean;
+  useBatch: boolean;
+}
+
+/** USD/month for `requests` of a line on `model`, with optional cache/batch levers. */
+export function monthlyCost(
+  model: ModelSpec,
+  line: WorkloadLine,
+  ctx: PriceContext = { useCache: false, useBatch: false },
+): number {
+  const cacheable = ctx.useCache ? line.cacheablePrefixShare : 0;
+  const cachedPrice = model.cachedInputPer1M;
+  const effectiveInputPer1M =
+    cachedPrice === null
+      ? model.inputPer1M
+      : model.inputPer1M * (1 - cacheable) + cachedPrice * cacheable;
+
+  const perRequestUsd =
+    (line.avgInputTokens * effectiveInputPer1M +
+      line.avgOutputTokens * model.outputPer1M) /
+    1_000_000;
+
+  const batchShare = ctx.useBatch ? line.batchableShare : 0;
+  const latencyFactor = 1 - batchShare + batchShare * model.batchMultiplier;
+
+  return line.requestsPerMonth * perRequestUsd * latencyFactor;
+}
+
+function plainCost(model: ModelSpec, line: WorkloadLine): number {
+  return monthlyCost(model, line, { useCache: false, useBatch: false });
+}
+
+function effectiveCost(model: ModelSpec, line: WorkloadLine): number {
+  return monthlyCost(model, line, { useCache: true, useBatch: true });
+}
+
+function qualifies(model: ModelSpec, line: WorkloadLine): boolean {
+  return tierForTask(model, line.taskType) >= requiredTier(line.qualityRequirement);
+}
+
+function toOption(model: ModelSpec, line: WorkloadLine): ModelOption {
+  return {
+    provider: model.provider,
+    model: model.id,
+    label: model.label,
+    tier: tierForTask(model, line.taskType),
+    inputPer1M: model.inputPer1M,
+    outputPer1M: model.outputPer1M,
+    cachedInputPer1M: model.cachedInputPer1M,
+    batchMultiplier: model.batchMultiplier,
+    effectiveMonthlyCost: effectiveCost(model, line),
+    meetsRequirement: qualifies(model, line),
+  };
+}
+
+function cheapestEffective(qualifying: ModelSpec[], line: WorkloadLine): ModelSpec {
+  return [...qualifying].sort(
+    (a, b) => effectiveCost(a, line) - effectiveCost(b, line),
+  )[0]!;
+}
+
+/** Cheapest tier-1 model for this task type — the routing target for "easy" traffic. */
+function economyModel(line: WorkloadLine): ModelSpec | undefined {
+  return MODELS.filter((m) => tierForTask(m, line.taskType) === 1).sort(
+    (a, b) => effectiveCost(a, line) - effectiveCost(b, line),
+  )[0];
+}
+
+/**
+ * Cost of a line when `easyShare` of requests go to `easyModel` and the rest
+ * stay on `baseModel`, both priced with cache+batch levers applied.
+ */
+function routedCost(
+  baseModel: ModelSpec,
+  easyModel: ModelSpec | undefined,
+  line: WorkloadLine,
+  easyShare: number,
+): number {
+  if (!easyModel || easyShare <= 0 || easyModel.id === baseModel.id) {
+    return effectiveCost(baseModel, line);
+  }
+  const base = effectiveCost(baseModel, line);
+  const easy = effectiveCost(easyModel, line);
+  return base * (1 - easyShare) + easy * easyShare;
+}
+
+function recommendationReason(
+  line: WorkloadLine,
+  current: ModelSpec | undefined,
+  chosen: ModelSpec,
+): string {
+  const reqLabel =
+    line.qualityRequirement === "frontier"
+      ? "frontier-tier"
+      : line.qualityRequirement === "good_enough"
+        ? "mid-tier or better"
+        : "any tier";
+  if (!current) {
+    return `Cheapest ${reqLabel} option for ${line.taskType.replace(/_/g, " ")} at your volume.`;
+  }
+  if (chosen.id === current.id) {
+    return "Your current model is already the cheapest option that meets your quality bar — savings come from caching, batch, and routing instead.";
+  }
+  return `Meets your "${line.qualityRequirement.replace(/_/g, " ")}" bar (${reqLabel}) for ${line.taskType.replace(/_/g, " ")} while cutting per-token cost versus ${current.label}.`;
+}
+
+/**
+ * Deterministic cost engine. Levers are applied strictly in sequence so each
+ * lever's savings is the incremental delta over the previous stage — caching
+ * savings are never counted on a model that was already replaced, etc.
+ *
+ * Order: downgrade -> caching -> batch -> routing -> committed capacity.
+ */
+export function computeLineResult(line: WorkloadLine): LineResult {
+  const current = getModel(line.model);
+
+  const qualifying = MODELS.filter((m) => qualifies(m, line));
+  const fallbackPool = qualifying.length > 0 ? qualifying : MODELS;
+
+  // The pipeline model is the qualifying model with the lowest cost once
+  // caching + batch are applied — all lever stages below run on this same
+  // model so lever savings compose without double-counting.
+  const pipelinePick = cheapestEffective(fallbackPool, line);
+
+  // Stage 0: what they pay today, at published list prices, no levers assumed.
+  const stage0 = current ? plainCost(current, line) : 0;
+
+  // Lever 1 — model downgrade: list price of the pipeline pick vs. today.
+  const stage1 = plainCost(pipelinePick, line);
+  const downgradeSavings = Math.max(0, stage0 - stage1);
+
+  // Lever 2 — prompt caching on the pipeline pick.
+  const stage2 = monthlyCost(pipelinePick, line, {
+    useCache: true,
+    useBatch: false,
+  });
+  const cachingSavings = Math.max(0, stage1 - stage2);
+
+  // Lever 3 — batch API on the share of traffic that can wait 24h.
+  const stage3 = monthlyCost(pipelinePick, line, {
+    useCache: true,
+    useBatch: true,
+  });
+  const batchSavings = Math.max(0, stage2 - stage3);
+
+  // Lever 4 — routing: a task-dependent share of "easy" requests goes to the
+  // cheapest tier-1 model. Never applied when the user requires frontier
+  // quality, and it produces zero savings when the pick is already tier-1.
+  const easyShare =
+    line.qualityRequirement === "frontier" ? 0 : EASY_ROUTE_SHARE[line.taskType];
+  const easy = economyModel(line);
+  const stage4 = routedCost(pipelinePick, easy, line, easyShare);
+  const routingSavings = Math.max(0, stage3 - stage4);
+
+  // Lever 5 — Meterline committed capacity: flat 20% off the optimized spend.
+  const committedSavings = stage4 * COMMITTED_CAPACITY_DISCOUNT;
+  const optimized = stage4 * (1 - COMMITTED_CAPACITY_DISCOUNT);
+
+  // Top options: qualifying models by effective (cache+batch) cost.
+  const ranked = [...fallbackPool]
+    .sort((a, b) => effectiveCost(a, line) - effectiveCost(b, line))
+    .slice(0, 3)
+    .map((m) => toOption(m, line));
+  if (ranked.length < 3) {
+    const extras = MODELS.filter((m) => !fallbackPool.includes(m))
+      .sort((a, b) => effectiveCost(a, line) - effectiveCost(b, line))
+      .slice(0, 3 - ranked.length)
+      .map((m) => toOption(m, line));
+    ranked.push(...extras);
+  }
+
+  const savingsMonthly = Math.max(0, stage0 - optimized);
+  const savingsPct = stage0 > 0 ? (savingsMonthly / stage0) * 100 : 0;
+
+  const recommendedModel = pipelinePick;
+
+  return {
+    line,
+    currentMonthlyCost: stage0,
+    recommended: {
+      provider: recommendedModel.provider,
+      model: recommendedModel.id,
+      label: recommendedModel.label,
+      tier: tierForTask(recommendedModel, line.taskType),
+      reason: recommendationReason(line, current, recommendedModel),
+    },
+    optimizedMonthlyCost: optimized,
+    savingsMonthly,
+    savingsPct,
+    leverSavings: {
+      downgrade: downgradeSavings,
+      caching: cachingSavings,
+      batch: batchSavings,
+      routing: routingSavings,
+      committedCapacity: committedSavings,
+    },
+    topOptions: ranked,
+  };
+}
+
+export function computeReport(workload: Workload): CostReport {
+  const lines = workload.lines.map(computeLineResult);
+
+  const totals = lines.reduce(
+    (acc, l) => ({
+      currentMonthly: acc.currentMonthly + l.currentMonthlyCost,
+      optimizedMonthly: acc.optimizedMonthly + l.optimizedMonthlyCost,
+      savingsMonthly: acc.savingsMonthly + l.savingsMonthly,
+    }),
+    { currentMonthly: 0, optimizedMonthly: 0, savingsMonthly: 0 },
+  );
+
+  const leverTotals = lines.reduce(
+    (acc, l) => ({
+      downgrade: acc.downgrade + l.leverSavings.downgrade,
+      caching: acc.caching + l.leverSavings.caching,
+      batch: acc.batch + l.leverSavings.batch,
+      routing: acc.routing + l.leverSavings.routing,
+      committedCapacity:
+        acc.committedCapacity + l.leverSavings.committedCapacity,
+    }),
+    { downgrade: 0, caching: 0, batch: 0, routing: 0, committedCapacity: 0 },
+  );
+
+  const savingsPct =
+    totals.currentMonthly > 0
+      ? (totals.savingsMonthly / totals.currentMonthly) * 100
+      : 0;
+
+  const hasVolume = workload.lines.some((l) => l.requestsPerMonth > 0);
+  let verdict: CostReport["verdict"];
+  if (!hasVolume) {
+    verdict = {
+      kind: "insufficient_data",
+      headline: "Add request volumes to see savings",
+      detail:
+        "We need monthly request counts to price your workload. Fill in the form and we'll recalculate instantly.",
+    };
+  } else if (totals.savingsMonthly > 1000) {
+    verdict = {
+      kind: "high_savings",
+      headline: `$${Math.round(totals.savingsMonthly).toLocaleString()}/mo in reachable savings`,
+      detail:
+        "At this scale, Meterline's committed-use capacity and routing gateway can capture savings beyond what self-serve changes reach. Worth a conversation.",
+    };
+  } else if (totals.savingsMonthly > 50) {
+    verdict = {
+      kind: "moderate",
+      headline: `$${Math.round(totals.savingsMonthly).toLocaleString()}/mo in reachable savings`,
+      detail:
+        "Real savings here. Start with the model swaps, then turn on caching and batch for the eligible share of traffic.",
+    };
+  } else {
+    verdict = {
+      kind: "already_efficient",
+      headline: "Your stack already looks efficient",
+      detail:
+        "Savings are under $50/month. If prices drop or your workload shifts toward simpler tasks, save your report and we'll email you when the math changes.",
+    };
+  }
+
+  return {
+    generatedAt: new Date().toISOString(),
+    lines,
+    totals: {
+      ...totals,
+      savingsAnnual: totals.savingsMonthly * 12,
+      savingsPct,
+    },
+    leverTotals,
+    verdict,
+  };
+}
