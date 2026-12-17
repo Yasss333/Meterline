@@ -12,7 +12,7 @@ export async function sendReportEmail(
     return { sent: false, reason: "Email is not configured (RESEND_API_KEY missing)." };
   }
   try {
-    await resend.emails.send({
+    const { data, error } = await resend.emails.send({
       from: config.emailFrom,
       to,
       subject: `Your LLM cost report: ~$${Math.round(savingsMonthly).toLocaleString()}/mo in savings`,
@@ -24,11 +24,13 @@ export async function sendReportEmail(
           <p style="color:#64748b;font-size:13px">This link is public but contains no personal data — share it freely.</p>
         </div>`,
     });
+    if (error || !data?.id) {
+      console.error("Resend did not accept the report email:", error?.name ?? "missing message ID");
+      return { sent: false, reason: "The email provider could not send your report." };
+    }
     return { sent: true };
   } catch (err) {
-    return {
-      sent: false,
-      reason: err instanceof Error ? err.message : "Email send failed",
-    };
+    console.error("Report email request failed:", err instanceof Error ? err.name : "unknown error");
+    return { sent: false, reason: "The email provider could not send your report." };
   }
 }
