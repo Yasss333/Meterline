@@ -15,3 +15,11 @@ Hours below are approximate, based on my own record. Day 1 work is recorded retr
 **Learned:** Getting code generated is only the starting point. I still need to check the assumptions behind the numbers and test the actual flow. A temporary copy of today's source built successfully, its 16 shared engine/schema tests passed, and the API returned a sample cost calculation. The landing-page frontend build also passed, and browser inspection confirmed that the page renders and its primary CTA opens the calculator. Responsive CSS is included, but a full mobile accessibility and Lighthouse audit is still outstanding. These checks confirm a working starting point, not that the prices, recommendations, or complete product are ready for submission.
 **Stuck on:** Dependency installation repeatedly hit Windows file locks in the OneDrive project folder, and one attempt also hit an esbuild binary mismatch. The local preview was eventually started from a temporary copy outside OneDrive. Database persistence, AI intake, and transactional email still need configured credentials and end-to-end verification. The source project and preview are separate, so later edits need to be synchronized before retesting.
 **Tomorrow:** Review the generated implementation against the six required features, verify pricing and quality-tier sources, and test the main user journey in the browser. Check CI and the remaining integrations, and arrange the three real customer conversations so the next changes can respond to actual feedback.
+
+## Day 3 — 2026-12-17
+
+**Hours worked:** 1
+
+**Shipped today:**
+
+**Learned:** I had my last exam today, so I only had about an hour for the project. I spent that time researching the economics of bringing the product to market and am still learning about it.
