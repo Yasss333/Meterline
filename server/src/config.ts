@@ -12,6 +12,12 @@ export const config = {
   port: Number(process.env.PORT ?? 4000),
   databaseUrl: process.env.DATABASE_URL ?? "",
   groqApiKey: process.env.GROQ_API_KEY ?? "",
+  emailTransport: process.env.EMAIL_TRANSPORT ?? "resend",
+  gmailAddress: process.env.GMAIL_ADDRESS ?? "",
+  gmailAppPassword: process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "") ?? "",
+  gmailClientId: process.env.GMAIL_CLIENT_ID ?? "",
+  gmailClientSecret: process.env.GMAIL_CLIENT_SECRET ?? "",
+  gmailRefreshToken: process.env.GMAIL_REFRESH_TOKEN ?? "",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
   emailFrom: process.env.EMAIL_FROM ?? "Meterline <reports@meterline.app>",
   /** Public URL of the deployed React app (Vercel). Used for CTAs. */
