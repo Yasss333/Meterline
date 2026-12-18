@@ -1,6 +1,6 @@
 # API pricing sources — verified 2026-12-18
 
-Prices in USD per **1 million tokens** for the stated standard service tier. All figures below were transcribed from the linked *official provider tables* on 2026-12-18. A model’s catalog ID prefixes the provider; `apiModelId` is the literal vendor-side identifier. **Do not silently substitute a future price, a preview model, or an assumed cache/write/batch rate.**
+Prices in USD per **1 million tokens** for the stated standard service tier. Figures below were cross-checked against current official provider pricing pages and indexed official excerpts on 2026-12-18; **independent interactive rendered-table confirmation for every row was not possible**. Treat unsupported service eligibility, cache writes and task-specific claims as [UNCONFIRMED]. A model’s catalog ID prefixes the provider; `apiModelId` is the literal vendor-side identifier. **Do not silently substitute a future price, a preview model, or an assumed cache/write/batch rate.**
 
 | Provider | API model ID | Input | Output | Cache read | Batch price factor | Source |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
@@ -53,7 +53,7 @@ Prices in USD per **1 million tokens** for the stated standard service tier. All
 
 ## Calculation limitations / integrity safeguards
 
-1. `cacheablePrefixShare` is not a measured cache *hit* ratio, nor a write count or storage duration. For OpenAI, Anthropic, and Gemini 3.5 Flash-Lite, speculative caching savings are **disabled** until the form and engine can account for write costs and hit rates. For other cache-price models, the engine computes an **optimistic repeated-prefix hit scenario**, not guaranteed savings; cache-write price is still [UNCONFIRMED] where the provider does not list a separate write fee.
+1. `cacheablePrefixShare` is not a measured cache *hit* ratio, nor a write count or storage duration. For OpenAI, Anthropic, and Gemini 3.5 Flash-Lite, speculative caching savings are **disabled** until the form and engine can account for write costs and hit rates. For DeepSeek, the engine computes an **optimistic repeated-prefix cache-hit scenario**, not guaranteed savings. For Google, Mistral and Groq, the engine also disables speculative caching savings because cache-write/storage rules or eligibility could not be fully determined from a single prefix-share input.
 2. Groq's non-stacking rule is enforced on the batchable share. Batch discount eligibility is model-specific. 24-hour deadline eligibility, rate limits, preview access, real completion tokens, context size and service-specific premiums may differ from form assumptions.
 3. DeepSeek **peak** is used in deterministic estimates even though off-peak prices are listed. Provider-specific bill and rate-card verification are required before purchase. The 20% **Meterline committed-capacity discount is an assignment assumption**, not a provider-published discount.
 4. Tier 1/2/3 scores in `MODEL_TIERS.md` are **provisional routing judgments** [UNCONFIRMED], not experimental pass rates; verify representative six-task evals before claiming quality guarantees.
