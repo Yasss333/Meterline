@@ -36,28 +36,70 @@ interface PriceContext {
   useBatch: boolean;
 }
 
-/** USD/month for `requests` of a line on `model`, with optional cache/batch levers. */
+/**
+ * Select the entire-request price band from the provider's input threshold.
+ * Do not price the first N input tokens at the cheaper tier: the official
+ * long-context rule changes the price for the full request.
+ */
+export function priceForRequest(model: ModelSpec, inputTokens: number) {
+  const long = model.longContext;
+  if (long && inputTokens > long.overInputTokens) {
+    return {
+      inputPer1M: long.inputPer1M,
+      outputPer1M: long.outputPer1M,
+      cachedInputPer1M: long.cachedInputPer1M,
+    };
+  }
+  return {
+    inputPer1M: model.inputPer1M,
+    outputPer1M: model.outputPer1M,
+    cachedInputPer1M: model.cachedInputPer1M,
+  };
+}
+
+/**
+ * Deterministic standard-price estimate for one workload line.
+ *
+ * Cacheable prefix share does NOT establish a hit ratio or the number/TTL of
+ * cache writes. Where those charges cannot be measured, useCache is disabled
+ * (cacheSavingsEligible=false) rather than treating cache writes as free.
+ * For eligible models, it is a best-case repeated-prefix-hit estimate.
+ *
+ * Groq batch discount does not stack with cached input prices: on the batched
+ * portion, discount applies to uncached list-price tokens only.
+ */
 export function monthlyCost(
   model: ModelSpec,
   line: WorkloadLine,
   ctx: PriceContext = { useCache: false, useBatch: false },
 ): number {
-  const cacheable = ctx.useCache ? line.cacheablePrefixShare : 0;
-  const cachedPrice = model.cachedInputPer1M;
-  const effectiveInputPer1M =
-    cachedPrice === null
-      ? model.inputPer1M
-      : model.inputPer1M * (1 - cacheable) + cachedPrice * cacheable;
+  const price = priceForRequest(model, line.avgInputTokens);
+  const validCache = ctx.useCache &&
+    model.cacheSavingsEligible !== false &&
+    price.cachedInputPer1M !== null;
+  const cacheable = validCache ? line.cacheablePrefixShare : 0;
+  const effectiveInputPer1M = price.inputPer1M * (1 - cacheable) +
+    (price.cachedInputPer1M ?? price.inputPer1M) * cacheable;
 
-  const perRequestUsd =
-    (line.avgInputTokens * effectiveInputPer1M +
-      line.avgOutputTokens * model.outputPer1M) /
-    1_000_000;
+  const standardPerRequest = (
+    line.avgInputTokens * effectiveInputPer1M +
+    line.avgOutputTokens * price.outputPer1M
+  ) / 1_000_000;
 
   const batchShare = ctx.useBatch ? line.batchableShare : 0;
-  const latencyFactor = 1 - batchShare + batchShare * model.batchMultiplier;
+  if (batchShare <= 0 || model.batchMultiplier >= 1) {
+    return line.requestsPerMonth * standardPerRequest;
+  }
 
-  return line.requestsPerMonth * perRequestUsd * latencyFactor;
+  const batchPerRequest = model.batchCacheStacking === false
+    ? (line.avgInputTokens * price.inputPer1M +
+       line.avgOutputTokens * price.outputPer1M) / 1_000_000 * model.batchMultiplier
+    : standardPerRequest * model.batchMultiplier;
+
+  // Non-stacking discounts must never make eligible batch work more expensive.
+  return line.requestsPerMonth * (
+    (1 - batchShare) * standardPerRequest + batchShare * Math.min(standardPerRequest, batchPerRequest)
+  );
 }
 
 function plainCost(model: ModelSpec, line: WorkloadLine): number {
@@ -78,9 +120,7 @@ function toOption(model: ModelSpec, line: WorkloadLine): ModelOption {
     model: model.id,
     label: model.label,
     tier: tierForTask(model, line.taskType),
-    inputPer1M: model.inputPer1M,
-    outputPer1M: model.outputPer1M,
-    cachedInputPer1M: model.cachedInputPer1M,
+    ...priceForRequest(model, line.avgInputTokens),
     batchMultiplier: model.batchMultiplier,
     effectiveMonthlyCost: effectiveCost(model, line),
     meetsRequirement: qualifies(model, line),

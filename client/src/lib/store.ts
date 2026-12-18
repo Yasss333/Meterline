@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { CostReport, Workload, WorkloadLine } from "@meterline/shared";
+import { MODELS, type CostReport, type Workload, type WorkloadLine } from "@meterline/shared";
 
 const KEY = "meterline:wizard:v1";
 
@@ -16,7 +16,20 @@ export function loadState(): WizardState {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return EMPTY;
-    return { ...EMPTY, ...(JSON.parse(raw) as WizardState) };
+    const state = { ...EMPTY, ...(JSON.parse(raw) as WizardState) };
+    if (state.workload) {
+      const previousIds = state.workload.lines.map((line) => line.model).join("|");
+      state.workload.lines = state.workload.lines.map((line) => {
+        const matched = MODELS.find((m) => m.id === line.model);
+        if (matched) return line;
+        // Previously saved model IDs have retired; don't silently price old IDs as $0.
+        const replacement = MODELS.find((m) => m.provider === line.provider) ?? MODELS[0]!;
+        return { ...line, provider: replacement.provider, model: replacement.id };
+      });
+      // Clear only results from workloads actually remapped from a retired model.
+      if (state.workload.lines.map((line) => line.model).join("|") !== previousIds) state.results = null;
+    }
+    return state;
   } catch {
     return EMPTY;
   }
@@ -38,7 +51,7 @@ export function newLine(): WorkloadLine {
   return {
     id: `line-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
     provider: "OpenAI",
-    model: "openai/gpt-4.1",
+    model: "openai/gpt-6.2-sol",
     requestsPerMonth: 10000,
     avgInputTokens: 1500,
     avgOutputTokens: 500,
