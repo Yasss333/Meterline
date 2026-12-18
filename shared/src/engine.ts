@@ -189,15 +189,14 @@ export function computeLineResult(line: WorkloadLine): LineResult {
   const current = getModel(line.model);
 
   const qualifying = MODELS.filter((m) => qualifies(m, line));
-  const fallbackPool = qualifying.length > 0 ? qualifying : MODELS;
+  const stage0 = current ? plainCost(current, line) : 0;
+  const affordable = current ? qualifying.filter((model) => plainCost(model, line) <= stage0) : qualifying;
 
   // The pipeline model is the qualifying model with the lowest cost once
   // caching + batch are applied — all lever stages below run on this same
   // model so lever savings compose without double-counting.
-  const pipelinePick = cheapestEffective(fallbackPool, line);
-
-  // Stage 0: what they pay today, at published list prices, no levers assumed.
-  const stage0 = current ? plainCost(current, line) : 0;
+  const pipelinePick = affordable.length > 0 ? cheapestEffective(affordable, line) : current ?? MODELS[0]!;
+  const retainingBelowTarget = current?.id === pipelinePick.id && !qualifies(pipelinePick, line);
 
   // Lever 1 — model downgrade: list price of the pipeline pick vs. today.
   const stage1 = plainCost(pipelinePick, line);
@@ -223,7 +222,7 @@ export function computeLineResult(line: WorkloadLine): LineResult {
   const easyShare =
     line.qualityRequirement === "frontier" ? 0 : EASY_ROUTE_SHARE[line.taskType];
   const easy = economyModel(line);
-  const stage4 = routedCost(pipelinePick, easy, line, easyShare);
+  const stage4 = Math.min(stage3, routedCost(pipelinePick, easy, line, easyShare));
   const routingSavings = Math.max(0, stage3 - stage4);
 
   // Lever 5 — Meterline committed capacity: flat 20% off the optimized spend.
@@ -231,12 +230,12 @@ export function computeLineResult(line: WorkloadLine): LineResult {
   const optimized = stage4 * (1 - COMMITTED_CAPACITY_DISCOUNT);
 
   // Top options: qualifying models by effective (cache+batch) cost.
-  const ranked = [...fallbackPool]
+  const ranked = [...qualifying]
     .sort((a, b) => effectiveCost(a, line) - effectiveCost(b, line))
     .slice(0, 3)
     .map((m) => toOption(m, line));
   if (ranked.length < 3) {
-    const extras = MODELS.filter((m) => !fallbackPool.includes(m))
+    const extras = MODELS.filter((m) => !qualifying.includes(m))
       .sort((a, b) => effectiveCost(a, line) - effectiveCost(b, line))
       .slice(0, 3 - ranked.length)
       .map((m) => toOption(m, line));
@@ -256,7 +255,9 @@ export function computeLineResult(line: WorkloadLine): LineResult {
       model: recommendedModel.id,
       label: recommendedModel.label,
       tier: tierForTask(recommendedModel, line.taskType),
-      reason: recommendationReason(line, current, recommendedModel),
+      reason: retainingBelowTarget
+        ? "No cheaper model meets this quality target. These estimates keep the current model, which is below the requested tier."
+        : recommendationReason(line, current, recommendedModel),
     },
     optimizedMonthlyCost: optimized,
     savingsMonthly,
@@ -329,7 +330,7 @@ export function computeReport(workload: Workload): CostReport {
       kind: "already_efficient",
       headline: "Your stack already looks efficient",
       detail:
-        "Savings are under $50/month. If prices drop or your workload shifts toward simpler tasks, save your report and we'll email you when the math changes.",
+        "Savings are under $50/month. When saving your report, you can opt in to updates if your estimated savings change.",
     };
   }
 

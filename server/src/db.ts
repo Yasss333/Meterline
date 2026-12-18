@@ -33,24 +33,40 @@ function rowToRecord(r: ReportRow): ReportRecord {
   };
 }
 
-function getSql() {
+export function getSql() {
   if (!config.databaseUrl) return null;
   return neon(config.databaseUrl);
 }
 
 export async function saveReport(
   report: Omit<ReportRecord, "id" | "createdAt">,
+  preferences: { priceAlerts?: boolean; requestCall?: boolean } = {},
 ): Promise<ReportRecord> {
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
   const sql = getSql();
 
   if (!sql) {
+    if (preferences.priceAlerts || preferences.requestCall) {
+      throw new Error("Report preferences require persistent storage");
+    }
     const record: ReportRecord = { ...report, id, createdAt };
     memory.set(id, record);
     return record;
   }
 
+  if (preferences.priceAlerts || preferences.requestCall) {
+    const token = preferences.priceAlerts ? crypto.randomUUID() : null;
+    const initialSavings = token ? Math.round(report.results.totals.savingsMonthly * 100) : null;
+    await sql`
+      INSERT INTO reports (id, email, company, role, spend_band, workload_json, results_json, created_at,
+                           price_alert_token, last_alert_savings_cents, call_requested)
+      VALUES (${id}, ${report.email}, ${report.company}, ${report.role}, ${report.spendBand},
+              ${JSON.stringify(report.workload)}::jsonb, ${JSON.stringify(report.results)}::jsonb, ${createdAt},
+              ${token}, ${initialSavings}, ${preferences.requestCall ?? false})
+    `;
+    return { ...report, id, createdAt };
+  }
   await sql`
     INSERT INTO reports (id, email, company, role, spend_band, workload_json, results_json, created_at)
     VALUES (${id}, ${report.email}, ${report.company}, ${report.role}, ${report.spendBand},

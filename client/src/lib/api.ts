@@ -28,6 +28,8 @@ export function calculate(workload: Workload): Promise<CostReport> {
 }
 
 export interface SaveReportPayload {
+  priceAlerts?: boolean;
+  requestCall?: boolean;
   email: string;
   company?: string;
   role?: string;
@@ -59,4 +61,10 @@ export async function fetchPublicReport(id: string): Promise<PublicReport> {
   const res = await fetch(`${API}/api/reports/${id}`);
   if (!res.ok) throw new Error("Report not found");
   return res.json() as Promise<PublicReport>;
+}
+
+export function spotCheck(prompt: string) {
+  return post<{ model: string; answer: string | null }[]>("/api/intake/spot-check", {
+    prompt,
+  });
 }

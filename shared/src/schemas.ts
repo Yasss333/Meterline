@@ -1,3 +1,4 @@
+import { getModel } from "./models.js";
 import { z } from "zod";
 import { QUALITY_REQUIREMENTS, SPEND_BANDS, TASK_TYPES } from "./types.js";
 
@@ -40,8 +41,16 @@ export const IntakeOutputSchema = z.object({
     .default([]),
 });
 
+export const CatalogWorkloadSchema = WorkloadSchema.superRefine(({ lines }, ctx) => {
+  lines.forEach((line, index) => {
+    if (getModel(line.model)?.provider !== line.provider) {
+      ctx.addIssue({ code: "custom", path: ["lines", index, "model"], message: "Choose a supported model for this provider." });
+    }
+  });
+});
+
 export const CalculateRequestSchema = z.object({
-  workload: WorkloadSchema,
+  workload: CatalogWorkloadSchema,
 });
 
 export const IntakeRequestSchema = z.object({
@@ -50,9 +59,11 @@ export const IntakeRequestSchema = z.object({
 
 export const ReportCreateSchema = z.object({
   email: z.string().email().max(254),
+  priceAlerts: z.boolean().optional(),
+  requestCall: z.boolean().optional(),
   company: z.string().max(120).optional().or(z.literal("")),
   role: z.string().max(120).optional().or(z.literal("")),
   spendBand: z.enum(SPEND_BANDS).optional(),
-  workload: WorkloadSchema,
+  workload: CatalogWorkloadSchema,
   results: z.object({}).passthrough(),
 });

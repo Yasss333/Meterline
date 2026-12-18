@@ -6,6 +6,7 @@ import {
   QUALITY_REQUIREMENTS,
   TASK_TYPES,
   TASK_TYPE_LABELS,
+  type InferredField,
   type Workload,
   type WorkloadLine,
 } from "@meterline/shared";
@@ -14,10 +15,11 @@ import { newLine } from "../lib/store";
 
 const PROVIDERS = [...new Set(MODELS.map((m) => m.provider))].sort();
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, children, inferred }: { label: string; children: ReactNode; inferred?: InferredField }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-medium text-muted">{label}</span>
+      <span className="mb-1.5 block text-xs font-medium text-muted">{label} {inferred && <strong className="ml-1 text-brand-700">Inferred</strong>}</span>
+      {inferred?.reason && <span className="mb-1 block text-xs text-muted">{inferred.reason}</span>}
       {children}
     </label>
   );
@@ -26,12 +28,14 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function LineEditor({
   line,
   index,
+  inferred,
   onChange,
   onRemove,
   canRemove,
 }: {
   line: WorkloadLine;
   index: number;
+  inferred: InferredField[];
   onChange: (l: WorkloadLine) => void;
   onRemove: () => void;
   canRemove: boolean;
@@ -39,6 +43,7 @@ function LineEditor({
   const set = <K extends keyof WorkloadLine>(k: K, v: WorkloadLine[K]) =>
     onChange({ ...line, [k]: v });
 
+  const note = (key: keyof WorkloadLine) => inferred.find(({ field }) => field === `lines.${index}.${key}`);
   const providerModels = MODELS.filter((m) => m.provider === line.provider);
 
   return (
@@ -55,7 +60,7 @@ function LineEditor({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label="Provider">
+        <Field label="Provider" inferred={note("provider")}>
           <Select
             value={line.provider}
             onChange={(e) => {
@@ -69,21 +74,21 @@ function LineEditor({
             ))}
           </Select>
         </Field>
-        <Field label="Model">
+        <Field label="Model" inferred={note("model")}>
           <Select value={line.model} onChange={(e) => set("model", e.target.value)}>
             {providerModels.map((m) => (
               <option key={m.id} value={m.id}>{m.label}</option>
             ))}
           </Select>
         </Field>
-        <Field label="Task type">
+        <Field label="Task type" inferred={note("taskType")}>
           <Select value={line.taskType} onChange={(e) => set("taskType", e.target.value as WorkloadLine["taskType"])}>
             {TASK_TYPES.map((t) => (
               <option key={t} value={t}>{TASK_TYPE_LABELS[t]}</option>
             ))}
           </Select>
         </Field>
-        <Field label="Requests / month">
+        <Field label="Requests / month" inferred={note("requestsPerMonth")}>
           <Input
             type="number"
             min={0}
@@ -91,7 +96,7 @@ function LineEditor({
             onChange={(e) => set("requestsPerMonth", Math.max(0, Math.floor(Number(e.target.value) || 0)))}
           />
         </Field>
-        <Field label="Avg input tokens / request">
+        <Field label="Avg input tokens / request" inferred={note("avgInputTokens")}>
           <Input
             type="number"
             min={1}
@@ -99,7 +104,7 @@ function LineEditor({
             onChange={(e) => set("avgInputTokens", Math.max(1, Math.floor(Number(e.target.value) || 1)))}
           />
         </Field>
-        <Field label="Avg output tokens / request">
+        <Field label="Avg output tokens / request" inferred={note("avgOutputTokens")}>
           <Input
             type="number"
             min={1}
@@ -107,7 +112,7 @@ function LineEditor({
             onChange={(e) => set("avgOutputTokens", Math.max(1, Math.floor(Number(e.target.value) || 1)))}
           />
         </Field>
-        <Field label="Quality requirement">
+        <Field label="Quality requirement" inferred={note("qualityRequirement")}>
           <Select
             value={line.qualityRequirement}
             onChange={(e) => set("qualityRequirement", e.target.value as WorkloadLine["qualityRequirement"])}
@@ -117,7 +122,7 @@ function LineEditor({
             ))}
           </Select>
         </Field>
-        <Field label={`Repeated prefix share: ${Math.round(line.cacheablePrefixShare * 100)}%`}>
+        <Field inferred={note("cacheablePrefixShare")} label={`Repeated prefix share: ${Math.round(line.cacheablePrefixShare * 100)}%`}>
           <input
             type="range"
             min={0}
@@ -129,7 +134,7 @@ function LineEditor({
             aria-label="Cacheable prefix share"
           />
         </Field>
-        <Field label={`Batchable share: ${Math.round(line.batchableShare * 100)}%`}>
+        <Field inferred={note("batchableShare")} label={`Batchable share: ${Math.round(line.batchableShare * 100)}%`}>
           <input
             type="range"
             min={0}
@@ -148,9 +153,11 @@ function LineEditor({
 
 export function WorkloadForm({
   workload,
+  inferred = [],
   onChange,
 }: {
   workload: Workload;
+  inferred?: InferredField[];
   onChange: (w: Workload) => void;
 }) {
   const updateLine = (i: number, line: WorkloadLine) => {
@@ -170,6 +177,7 @@ export function WorkloadForm({
           key={line.id}
           line={line}
           index={i}
+          inferred={inferred}
           onChange={(l) => updateLine(i, l)}
           onRemove={() => removeLine(i)}
           canRemove={workload.lines.length > 1}

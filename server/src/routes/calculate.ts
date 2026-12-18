@@ -15,7 +15,7 @@ const calculateLimiter = rateLimit({
 calculateRouter.post("/", calculateLimiter, (req, res) => {
   const parsed = CalculateRequestSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "Invalid workload payload" });
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid workload payload" });
     return;
   }
   res.json(computeReport(parsed.data.workload));

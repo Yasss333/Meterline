@@ -17,7 +17,7 @@ test("save a report and fetch its public version without lead details", async ()
   const email = `test-${crypto.randomUUID()}@example.invalid`;
   const workload = {
     lines: [{
-      id: "sample", provider: "OpenAI", model: "openai/gpt-4.1",
+      id: "sample", provider: "OpenAI", model: "openai/gpt-6.2-sol",
       requestsPerMonth: 1000, avgInputTokens: 500, avgOutputTokens: 100,
       taskType: "chat", qualityRequirement: "good_enough",
       cacheablePrefixShare: 0, batchableShare: 0,

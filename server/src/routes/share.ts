@@ -104,6 +104,7 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
     .map(
       (l) => `<tr>
         <td>${esc(l.line.model)}</td>
+        <td>${l.line.requestsPerMonth.toLocaleString()}</td>
         <td>${esc(l.recommended.label)}</td>
         <td>${fmtUsd(l.currentMonthlyCost)}</td>
         <td>${fmtUsd(l.optimizedMonthlyCost)}</td>
@@ -159,7 +160,7 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
     <div class="card"><div class="k">Annual savings</div><div class="v save">${annual}/yr</div></div>
   </div>
   <table>
-    <thead><tr><th>Current model</th><th>Recommended</th><th>Now</th><th>Optimized</th><th>Savings</th></tr></thead>
+    <thead><tr><th>Current model</th><th>Requests/mo</th><th>Recommended</th><th>Now</th><th>Optimized</th><th>Savings</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
   <a class="btn" href="${esc(config.publicBaseUrl)}">Analyze your own workload — free</a>

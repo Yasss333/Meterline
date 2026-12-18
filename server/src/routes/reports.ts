@@ -22,7 +22,7 @@ const reportLimiter = rateLimit({
 reportsRouter.post("/", reportLimiter, async (req, res) => {
   const parsed = ReportCreateSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "Invalid report payload" });
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid report payload" });
     return;
   }
 
@@ -40,7 +40,10 @@ reportsRouter.post("/", reportLimiter, async (req, res) => {
 
   let saved: ReportRecord;
   try {
-    saved = await saveReport(record);
+    saved = await saveReport(record, {
+      priceAlerts: parsed.data.priceAlerts,
+      requestCall: results.totals.savingsMonthly > 1000 && parsed.data.requestCall,
+    });
   } catch (err) {
     console.error("Failed to save report:", err);
     res.status(500).json({ error: "Could not save report" });

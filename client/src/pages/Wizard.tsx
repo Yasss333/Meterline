@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Calculator, Info } from "lucide-react";
-import type { IntakeResult } from "@meterline/shared";
+import { importUsageCsv, type IntakeResult } from "@meterline/shared";
 import { calculate } from "../lib/api";
 import { newLine, useWizardState } from "../lib/store";
 import { IntakeBox } from "../components/IntakeBox";
@@ -21,10 +21,10 @@ export default function Wizard() {
 
   const handleParsed = (result: IntakeResult) => {
     if (result.workload) {
-      update({ workload: result.workload });
+      update({ workload: result.workload, results: null, inferred: result.inferred });
       setIntakeNote(
         result.inferred.length > 0
-          ? `Parsed ${result.workload.lines.length} line(s). Review the highlighted guesses before calculating.`
+          ? `Parsed ${result.workload.lines.length} line(s). Review the inferred values before calculating.`
           : result.summary || "Parsed successfully — review and calculate.",
       );
     } else {
@@ -80,6 +80,24 @@ export default function Wizard() {
 
       <div className="space-y-6">
         <IntakeBox onParsed={handleParsed} />
+        <details className="rounded-xl border border-line bg-white p-5">
+          <summary className="font-semibold">Import monthly usage CSV</summary>
+          <p className="my-3 text-sm text-muted">Use one month of usage with model, request count, input tokens, and output tokens columns. Import replaces the current workload. Review task and quality settings afterward.</p>
+          <input type="file" accept=".csv,text/csv" aria-label="Monthly usage CSV" onChange={async (event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (!file) return;
+            try {
+              if (file.size > 256_000) throw new Error("Choose a CSV under 256 KB.");
+              const next = importUsageCsv(await file.text());
+              update({ workload: next, results: null, inferred: [] });
+              setCalcError(null);
+              setIntakeNote(`Imported ${next.lines.length} workload line(s). Review the estimates before calculating.`);
+            } catch (error) {
+              setIntakeNote(error instanceof Error ? error.message : "Could not import this CSV.");
+            }
+          }} />
+        </details>
 
         {intakeNote && (
           <div className="flex items-start gap-2 rounded-lg border border-line bg-white px-4 py-3 text-sm text-ink">
@@ -99,7 +117,18 @@ export default function Wizard() {
           <p className="mb-5 text-sm text-muted">
             One line per model+task combination. Everything persists across reloads.
           </p>
-          <WorkloadForm workload={workload} onChange={(w) => update({ workload: w })} />
+          <WorkloadForm workload={workload} inferred={state.inferred} onChange={(next) => {
+            const inferred = state.inferred.filter(({ field }) => {
+              const [, index, key] = /^lines\.(\d+)\.(\w+)$/.exec(field) ?? [];
+              if (index === undefined || key === undefined) return false;
+              const oldLine = workload.lines[Number(index)];
+              const newLine = next.lines[Number(index)];
+              if (!oldLine || !newLine || oldLine.id !== newLine.id) return false;
+              const fieldKey = key as keyof typeof oldLine;
+              return oldLine[fieldKey] === newLine[fieldKey];
+            });
+            update({ workload: next, results: null, inferred });
+          }} />
         </Card>
 
         {calcError && <p className="text-sm text-danger">{calcError}</p>}

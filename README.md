@@ -12,7 +12,7 @@ npm run build -w shared
 npm run dev:server
 ```
 
-In another terminal, run `npm run dev:client` and open http://localhost:5173. Start from `.env.example`. Manual input works without a Groq key. For durable reports set `DATABASE_URL` and run `npm run db:migrate`. Configure `GROQ_API_KEY` for text intake and see [EMAIL_SETUP.md](EMAIL_SETUP.md) for report delivery.
+In another terminal, run `npm run dev:client` and open http://localhost:5173. Start from `.env.example`. Manual input works without an OpenRouter key. For durable reports set `DATABASE_URL` and run `npm run db:migrate`. Configure `OPENROUTER_API_KEY` for text intake and see [EMAIL_SETUP.md](EMAIL_SETUP.md) for report delivery.
 
 ## Deploy
 
@@ -31,3 +31,17 @@ Pending verified deployment and capture. Add three screenshots covering intake, 
 5. Recompute saved reports server-side and use a public projection to keep lead details out of shared reports.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [TESTS.md](TESTS.md), and [BUILD_LOG.md](BUILD_LOG.md).
+
+## Embed the calculator
+
+Load the widget script from the deployed frontend. It inserts a calculator iframe and a link for opening it in a new tab.
+
+```html
+<script src="https://YOUR-FRONTEND/calibarate-widget.js" defer></script>
+```
+
+## Optional features
+
+The CSV importer processes a single month of model totals locally and asks users to review imported assumptions. Live spot-checks are a separately labeled sample comparison between two supported free OpenRouter models.
+
+Apply the database migration before accepting price-alert subscriptions or call requests. Price alerts compare saved workloads with the deployed pricing catalog. Run `node server/dist/priceAlerts.js` from the repository root for a dry run. A scheduled job can run the same command with `--send` after the database migration and Resend are configured. Schedule only one job instance. Call requests are recorded in `reports.call_requested` for follow-up. The launch post is a draft in `LAUNCH_POST.md`.

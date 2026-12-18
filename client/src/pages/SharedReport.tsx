@@ -35,7 +35,7 @@ export default function SharedReport() {
         <Link to="/" className="text-sm text-muted hover:text-ink">← Calibarate</Link>
         <span className="text-xs text-muted">Shared report · no personal data</span>
       </div>
-      <Results report={report.results} workload={report.workload} />
+      <Results report={report.results} workload={report.workload} readOnly />
     </div>
   );
 }

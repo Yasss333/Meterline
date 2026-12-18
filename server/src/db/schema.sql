@@ -11,3 +11,8 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 
 CREATE INDEX IF NOT EXISTS reports_created_at_idx ON reports (created_at DESC);
+
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS price_alert_token UUID;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS last_alert_savings_cents BIGINT;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS call_requested BOOLEAN NOT NULL DEFAULT false;
+CREATE UNIQUE INDEX IF NOT EXISTS reports_price_alert_token_idx ON reports (price_alert_token) WHERE price_alert_token IS NOT NULL;

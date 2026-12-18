@@ -11,7 +11,7 @@ dotenv.config({
 export const config = {
   port: Number(process.env.PORT ?? 4000),
   databaseUrl: process.env.DATABASE_URL ?? "",
-  groqApiKey: process.env.GROQ_API_KEY ?? "",
+  openRouterApiKey: process.env.OPENROUTER_API_KEY?.trim() ?? "",
   emailTransport: process.env.EMAIL_TRANSPORT ?? "resend",
   gmailAddress: process.env.GMAIL_ADDRESS ?? "",
   gmailAppPassword: process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "") ?? "",
@@ -29,7 +29,6 @@ export const config = {
   serverPublicUrl: (
     process.env.SERVER_PUBLIC_URL ?? "http://localhost:4000"
   ).replace(/\/$/, ""),
-  llmDailySpendCapUsd: Number(process.env.LLM_DAILY_SPEND_CAP_USD ?? 5),
   clientOrigin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173",
   nodeEnv: process.env.NODE_ENV ?? "development",
 };

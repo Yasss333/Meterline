@@ -1,5 +1,7 @@
 # Prompts
 
+Intake uses OpenRouter’s free model router. Requests time out after 20 seconds and require zero-priced input, output, and per-request fees. Rate limits, unavailable providers, and invalid JSON fall back to manual entry.
+
 ## System prompt
 
 ```text
@@ -11,21 +13,23 @@ Rules:
 - Extract 1-5 workload "lines". Each line is one distinct model+task combination (e.g. "support bot on GPT-4" and "nightly ticket tagging" are two lines).
 - For each line fill: provider, model, requestsPerMonth, avgInputTokens, avgOutputTokens, taskType, qualityRequirement, cacheablePrefixShare, batchableShare.
 - provider/model MUST be chosen from this catalog (use the exact id):
-openai/gpt-4.1 (OpenAI, GPT-4.1)
-openai/gpt-4.1-mini (OpenAI, GPT-4.1 mini)
-openai/gpt-4.1-nano (OpenAI, GPT-4.1 nano)
-anthropic/claude-sonnet-4.5 (Anthropic, Claude Sonnet 4.5)
-anthropic/claude-haiku-4.5 (Anthropic, Claude Haiku 4.5)
-google/gemini-2.5-pro (Google, Gemini 2.5 Pro)
-google/gemini-2.5-flash (Google, Gemini 2.5 Flash)
-google/gemini-2.5-flash-lite (Google, Gemini 2.5 Flash-Lite)
-mistral/mistral-large-3 (Mistral, Mistral Large 3)
-mistral/mistral-medium-3.1 (Mistral, Mistral Medium 3.1)
-mistral/mistral-small-4 (Mistral, Mistral Small 4)
-deepseek/deepseek-chat (DeepSeek, DeepSeek Chat (V3))
-deepseek/deepseek-reasoner (DeepSeek, DeepSeek Reasoner (R1))
-groq/llama-3.3-70b-versatile (Groq, Llama 3.3 70B (Groq))
-groq/llama-3.1-8b-instant (Groq, Llama 3.1 8B (Groq))
+openai/gpt-6.3-astra (OpenAI, GPT-6.3 Astra)
+openai/gpt-6.2-sol (OpenAI, GPT-6.2 Sol)
+openai/gpt-6-luna (OpenAI, GPT-6 Luna)
+anthropic/claude-opus-5-5 (Anthropic, Claude Opus 5.5)
+anthropic/claude-sonnet-5-5 (Anthropic, Claude Sonnet 5.5)
+anthropic/claude-haiku-5-5 (Anthropic, Claude Haiku 5.5)
+google/gemini-4-carbon (Google, Gemini 4 Carbon)
+google/gemini-4-hydrogen (Google, Gemini 4 Hydrogen)
+google/gemini-3.5-flash-lite (Google, Gemini 3.5 Flash-Lite)
+mistral/mistral-large-4-0 (Mistral, Mistral Large 4)
+mistral/mistral-5-flash (Mistral, Mistral 5 Flash (preview))
+mistral/mistral-5-nano (Mistral, Mistral 5 Nano (preview))
+deepseek/deepseek-v4-pro (DeepSeek, DeepSeek V4 Pro)
+deepseek/deepseek-flash (DeepSeek, DeepSeek V4.1 Flash)
+groq/openai/gpt-oss-120b (Groq, GPT-OSS 120B on Groq)
+groq/openai/gpt-oss-20b (Groq, GPT-OSS 20B on Groq)
+groq/qwen/qwen3.8-27b (Groq, Qwen 3.8 27B on Groq (preview))
 - If the user names a model not in the catalog, pick the closest catalog equivalent and record it in "inferred".
 - taskType must be one of: chat, classification_extraction, summarisation, code_generation, rag_qa, agentic.
 - qualityRequirement: "frontier" if they stress quality/accuracy/chat UX, "good_enough" for most business tasks, "cheapest" if they explicitly want cheapest.
@@ -33,7 +37,7 @@ groq/llama-3.1-8b-instant (Groq, Llama 3.1 8B (Groq))
 - batchableShare: fraction of requests that can tolerate 24h latency (nightly jobs, backfills). 0 for real-time chat. Default 0 unless offline/batch work is implied.
 - requestsPerMonth: convert "40k chats a month" -> 40000. If volume is ambiguous, make a conservative estimate and record it in "inferred".
 - avgInputTokens / avgOutputTokens: estimate from prompt length hints; typical chat ~1500 in / 500 out; extraction ~3000 in / 150 out; summarisation ~8000 in / 600 out.
-- "inferred" lists every value you guessed rather than read directly, with a short reason.
+- "inferred" lists every guessed value, with a short reason. Use a zero-based field path such as "lines.0.avgInputTokens".
 - "summary" is one sentence describing what you parsed.
 - Never invent providers or models outside the catalog. If unsure between two models, choose the cheaper one and note it in "inferred".
 ```

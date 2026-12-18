@@ -4,6 +4,7 @@ import { config } from "./config.js";
 import { intakeRouter } from "./routes/intake.js";
 import { calculateRouter } from "./routes/calculate.js";
 import { reportsRouter } from "./routes/reports.js";
+import { alertRouter } from "./routes/alerts.js";
 import { shareRouter } from "./routes/share.js";
 
 export function createApp() {
@@ -22,6 +23,7 @@ export function createApp() {
   app.use("/api/calculate", calculateRouter);
   app.use("/api/reports", reportsRouter);
   app.use(shareRouter);
+  app.use(alertRouter);
 
   app.use((_req, res) => res.status(404).json({ error: "Not found" }));
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

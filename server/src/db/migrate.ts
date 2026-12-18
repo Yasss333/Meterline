@@ -9,6 +9,7 @@ const sqlScript = readFileSync(join(here, "schema.sql"), "utf8");
 
 async function main() {
   const url = process.env.DATABASE_URL_UNPOOLED || config.databaseUrl;
+  if (!url && process.argv.includes("--if-configured")) return;
   if (!url) {
     console.error("DATABASE_URL is not set. Nothing to migrate.");
     process.exit(1);

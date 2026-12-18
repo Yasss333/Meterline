@@ -1,12 +1,13 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { IntakeRequestSchema, type IntakeResult } from "@meterline/shared";
-import { GroqIntakeClient } from "../groq.js";
+import { z } from "zod";
+import { OpenRouterIntakeClient, runSpotCheck } from "../openrouter.js";
 
 export const intakeRouter = Router();
-const client = new GroqIntakeClient();
+const client = new OpenRouterIntakeClient();
 
-// 10 intake calls/hour/IP — each call can cost real LLM money.
+// Limit use of the shared free inference quota.
 const intakeLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 10,
@@ -23,4 +24,27 @@ intakeRouter.post("/", intakeLimiter, async (req, res) => {
   }
   const result: IntakeResult = await client.parse(parsed.data.text);
   res.json(result);
+});
+
+const spotCheckLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 2,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Live comparison limit reached. Try again later." },
+});
+
+const spotCheckSchema = z.object({ prompt: z.string().trim().min(1).max(1500) });
+
+intakeRouter.post("/spot-check", spotCheckLimiter, async (req, res) => {
+  const parsed = spotCheckSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Enter a prompt of 1–1,500 characters." });
+    return;
+  }
+  try {
+    res.json(await runSpotCheck(parsed.data.prompt));
+  } catch {
+    res.status(503).json({ error: "Live comparison is unavailable. Your cost estimates are still available." });
+  }
 });

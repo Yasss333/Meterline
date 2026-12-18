@@ -29,3 +29,11 @@ Run `npm install`, then `npm run build -w shared` and `npm test` from the root. 
 - save a report and fetch its public version without lead details.
 
 The report route test checks that public retrieval excludes lead details. Live database and Gmail delivery still require deployment verification.
+
+## Additions
+
+- `shared/test/usageCsv.test.ts` verifies quoted exports, request-weighted token averages, and rejection of retired model IDs.
+- `server/test/openrouter.test.ts` verifies zero-priced requests, schema-validated outputs, and the fallback on quota exhaustion.
+- `server/test/email.test.ts` verifies provider acceptance, rejection, and network failure without sending real email.
+
+Run these with `npm test` after building the shared package. Live inference, CSV export variants, alert scheduling and delivery, and the deployed widget still require end-to-end verification.

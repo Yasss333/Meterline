@@ -30,6 +30,7 @@ import {
   type Workload,
 } from "@meterline/shared";
 import { saveReport, type SaveReportResponse } from "../lib/api";
+import { SpotCheck } from "./SpotCheck";
 import { Badge, Button, Card, Input, Label, Select } from "./ui";
 
 const fmt = (n: number) =>
@@ -43,8 +44,10 @@ const LEVER_META: { key: keyof CostReport["leverTotals"]; label: string; icon: L
   { key: "committedCapacity", label: "Committed capacity (−20%)", icon: Layers, color: "#b57c25" },
 ];
 
-export function Results({ report, workload }: { report: CostReport; workload: Workload }) {
+export function Results({ report, workload, readOnly = false }: { report: CostReport; workload: Workload; readOnly?: boolean }) {
   const [email, setEmail] = useState("");
+  const [priceAlerts, setPriceAlerts] = useState(false);
+  const [requestCall, setRequestCall] = useState(false);
   const [company, setCompany] = useState("");
   const [role, setRole] = useState("");
   const [spendBand, setSpendBand] = useState<string>("");
@@ -75,6 +78,8 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
     try {
       const res = await saveReport({
         email,
+        priceAlerts,
+        requestCall,
         company,
         role,
         spendBand: spendBand || undefined,
@@ -151,6 +156,7 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
                       <tr key={o.model} className="border-t border-line text-ink">
                         <td className="py-1.5 pr-4">
                           {o.label}
+                          <span className="block text-muted">{o.meetsRequirement ? "Meets your quality target" : "Below your quality target"}</span>
                           {!o.meetsRequirement && <span className="ml-1 text-muted">(below bar)</span>}
                           {o.model === l.recommended.model && (
                             <BadgeCheck className="ml-1 inline h-3.5 w-3.5 text-positive" />
@@ -203,8 +209,7 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
           <h3 className="text-lg font-semibold text-ink">Savings at this scale? Let's talk.</h3>
           <p className="mt-1 text-sm text-ink">
             Meterline's routing gateway and committed-use capacity can capture savings beyond what
-            self-serve changes reach. Save your report and we'll reach out — or reply to the email
-            we send you.
+            self-serve changes reach. You can request a call when saving your report.
           </p>
         </Card>
       ) : (
@@ -218,8 +223,8 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
         </Card>
       )}
 
-      {/* Lead capture */}
-      <Card>
+      {!readOnly && <SpotCheck />}
+      {!readOnly && <Card>
         {saved ? (
           <div className="text-center">
             <BadgeCheck className="mx-auto h-10 w-10 text-positive" />
@@ -276,13 +281,21 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
                 </Select>
               </div>
             </div>
+            <label className="flex items-center gap-2 text-sm text-muted">
+              <input type="checkbox" checked={priceAlerts} onChange={(event) => setPriceAlerts(event.target.checked)} />
+              Email me when the catalog changes my estimated savings.
+            </label>
+            {highSavings && <label className="flex items-center gap-2 text-sm text-muted">
+              <input type="checkbox" checked={requestCall} onChange={(event) => setRequestCall(event.target.checked)} />
+              Request a call with Meterline about this workload.
+            </label>}
             {saveError && <p className="text-sm text-danger">{saveError}</p>}
             <Button type="submit" disabled={saving}>
               {saving ? "Saving…" : <><Send className="h-4 w-4" /> Email me my report</>}
             </Button>
           </form>
         )}
-      </Card>
+      </Card>}
     </div>
   );
 }

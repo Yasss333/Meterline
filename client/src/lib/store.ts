@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { MODELS, type CostReport, type Workload, type WorkloadLine } from "@meterline/shared";
+import { MODELS, type CostReport, type InferredField, type Workload, type WorkloadLine } from "@meterline/shared";
 
 const KEY = "meterline:wizard:v1";
 
 export interface WizardState {
   workload: Workload | null;
   results: CostReport | null;
-  /** Fields the LLM inferred, shown as badges in the review step. */
-  inferredNote: string | null;
+  inferred: InferredField[];
 }
 
-const EMPTY: WizardState = { workload: null, results: null, inferredNote: null };
+const EMPTY: WizardState = { workload: null, results: null, inferred: [] };
 
 export function loadState(): WizardState {
   try {
@@ -27,7 +26,10 @@ export function loadState(): WizardState {
         return { ...line, provider: replacement.provider, model: replacement.id };
       });
       // Clear only results from workloads actually remapped from a retired model.
-      if (state.workload.lines.map((line) => line.model).join("|") !== previousIds) state.results = null;
+      if (state.workload.lines.map((line) => line.model).join("|") !== previousIds) {
+        state.results = null;
+        state.inferred = [];
+      }
     }
     return state;
   } catch {
