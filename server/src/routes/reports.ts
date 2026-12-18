@@ -56,8 +56,8 @@ reportsRouter.post("/", reportLimiter, async (req, res) => {
 
   res.status(201).json({
     id: saved.id,
-    reportUrl: `${config.serverPublicUrl}/r/${saved.id}`,
-    publicUrl: `${config.serverPublicUrl}/report/${saved.id}`,
+    reportUrl,
+    publicUrl: reportUrl,
     emailSent: emailResult.sent,
     emailNote: emailResult.sent ? undefined : emailResult.reason,
   });
