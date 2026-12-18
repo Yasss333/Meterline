@@ -1,17 +1,58 @@
-# Metrics
+# Metrics — Calibrate (Meterline)
 
-## North Star
+Calibrate is a cost-audit tool that engineering teams may use quarterly, following an invoice spike, or before an infrastructure decision. Success depends on identifying meaningful savings and generating qualified business opportunities for Meterline.
 
-Track monthly qualified report-to-call conversions. Count a conversion when someone submits a valid workload in the target audience, sees the resulting report, and books a call to discuss a viable optimization. Deduplicate by report and booking. This measures whether the report creates a useful sales conversation for Meterline, even if the same customer only runs an assessment once or twice a year.
+## 1. North Star Metric
 
-## Three inputs
+**Weekly Qualified Savings Identified (WQSI)** counts unique completed reports each week that identify over **$1,000 in estimated monthly savings** and capture a verified business email.
 
-1. **Qualified visits by channel.** Track visits referred by founder outreach, community posts, and the proposed gateway channel. Qualification can be confirmed from optional role and spend information.
-2. **Visit-to-report completion rate.** Measure the share of qualified visits that render a valid report. Segment by manual entry and AI intake to diagnose parsing and form friction.
-3. **Report-to-booked-call rate.** Measure booked calls divided by qualified completed reports. Separate CTA clicks from verified bookings.
+This measures how often Calibrate finds a substantial savings opportunity for a team that Meterline can reach. Those teams may benefit from Meterline’s routing gateway and committed-capacity offerings.
 
-## First instrumentation and decision
+## 2. Three Input Metrics
 
-Instrument `calculator_opened`, `intake_completed`, `report_viewed`, `call_cta_clicked`, and `call_booked`. Include a pseudonymous session or report ID, referral channel, and coarse spend band. Keep email and raw workload text out of analytics. Confirm bookings through a scheduling integration or a manual reconciliation while volume is low. Analytics and booking attribution are proposed work.
+| Metric | Calculation | Target |
+| --- | --- | ---: |
+| Report Completion Rate | Completed reports ÷ unique visitors | 20% |
+| Email Capture Rate | Emails captured ÷ completed reports | 20% |
+| Report Sharing Rate | Reports shared ÷ completed reports | 15% |
 
-After 100 qualified report views, change direction if fewer than five generate bookings. Review conversations to distinguish weak recommendations from a weak call offer. If visits rarely create reports, address data entry and workload defaults before changing the call CTA.
+These metrics measure onboarding friction, perceived report value, and organic distribution. Count each visitor’s first completed report once and each shared report once.
+
+## 3. What We Would Instrument First
+
+Track the following events throughout the customer journey.
+
+- `page_view`
+- `intake_submitted` — AI or manual
+- `intake_fallback_triggered`
+- `report_generated`
+- `email_submitted`
+- `share_link_copied`
+- `shared_report_viewed`
+- `call_cta_clicked`
+- `call_booked`
+
+Segment reports by estimated monthly savings below $50, from $50 through $1,000, and above $1,000. Count a report as shared when another visitor opens the link. Confirm bookings through the scheduling system.
+
+Use Google Analytics 4, PostHog, or Vercel Analytics to monitor acquisition and conversion. Keep raw prompts, customer email addresses, confidential workloads, and sensitive infrastructure details out of analytics. Business email verification and analytics instrumentation are planned capabilities.
+
+## 4. First 30-Day Success Targets
+
+| Metric | Target |
+| --- | ---: |
+| Unique visitors | 500 |
+| Completed reports | 100 |
+| Emails captured | 20 |
+| Reports shared | 15 |
+| Booked calls | 8 |
+| Expected paying customers | 2 |
+
+## 5. What Would Make Us Change Direction
+
+After 300 completed reports, we would reassess the strategy if any of these conditions hold.
+
+- Email capture falls below 5%, against our 20% target.
+- Fewer than two qualified sales calls originate from reports showing over $1,000 in estimated monthly savings.
+- Fewer than 10% of completed reports identify savings exceeding $1,000 per month.
+
+We would investigate audience quality, recommendation accuracy, privacy concerns, and trust in the calculations. Depending on the findings, we would prioritize targeted founder outreach, privacy-focused campaigns, usage-export imports, or personalized infrastructure audits.
