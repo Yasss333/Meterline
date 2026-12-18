@@ -1,17 +1,50 @@
-# Go-to-market
+# Go-To-Market Plan — Calibrate
 
-## Target and trigger
+## 1. Target user
 
-Start with the technical founder or first platform engineer at a seed-stage B2B SaaS company running a customer-facing LLM feature. Prioritize teams already spending $2,000–$15,000 a month across API providers. They can change the application stack themselves and have a reason to care about the bill. The trigger is a sudden invoice increase after adding a long system prompt, releasing a support copilot, or launching a nightly extraction job. They search for “reduce LLM API costs,” “prompt caching savings,” or “batch API pricing.”
+Calibrate is for a technical co-founder, CTO, or lead backend engineer at a seed to Series A SaaS startup with 10–60 employees and $3,000–$30,000 in monthly LLM API spend. The team has no dedicated FinOps staff. The engineer who picked a frontier model to ship quickly now has to explain the bill.
 
-## Channels and first 100 users
+## 2. The trigger moment
 
-Define a user as a person who completes a valid report. Aim for 100 in 30 days with zero paid distribution. Count each person once and attribute reports using tagged links.
+A feature launch doubles the monthly API bill, or an investor asks why gross margin is closer to 55% than the founder’s 75% target. The engineer needs to know which changes are worth testing before the next billing cycle.
 
-- **Founder outreach, 30 reports.** Build a list of 120 relevant founders from public YC company pages and product launch posts. Send a short note tied to a workload they publicly describe. Ask whether they want a five-minute walkthrough and give them the calculator link. Use 25% completion as a planning target.
-- **Community education, 40 reports.** Contribute useful cost breakdowns to relevant Hacker News, Indie Hackers, and r/LLMDevs discussions where community rules allow. Publish worked examples for a support bot, extraction pipeline, and RAG workflow. Target 160 referred visits and 25% completion.
-- **Meterline gateway channel, 30 reports.** Propose a report handoff from Meterline’s own routing gateway or account team. With customer permission, an account owner could prefill inputs from that customer’s aggregate gateway usage and send a review link during a spend check. Access to the first-party usage and the account review makes this channel specific to Meterline. It is a proposed integration. Until it exists, count only reports produced through an authorized pilot with Meterline’s team.
+Likely searches include “how to reduce OpenAI API costs,” “cheaper alternative to GPT-4 for classification,” “Anthropic prompt caching calculator,” and “LLM token cost estimator.”
 
-## Week one
+## 3. Where they spend time online
 
-Aim for 25 completed reports, five voluntary requests to discuss a result, and three interviews with people who already pay for LLM APIs. Ask each interviewee which assumption they distrust, what they would change first, and whether they could use the report to explain a bill to a colleague. Compare channel completion rates weekly. If visitors arrive but cannot finish, fix intake and editing before spending more time attracting traffic. Treat these numbers as targets until data comes in.
+Reach founders on LinkedIn and X through posts about production costs and latency. Look for pricing debates on Hacker News and engineering discussions around Latent Space, TLDR AI, ByteByteGo, and independent AI engineering Substacks. Use Product Hunt and DevHunt to reach builders looking for tools.
+
+## 4. First 100 users in 30 days with $0 paid spend
+
+Count each person once, when they complete their first cost report. Attribute the completion to the first tagged referral. A reader who only opens someone else’s shared report remains a visitor.
+
+| Channel | Timing | First-time users |
+| --- | --- | ---: |
+| LinkedIn and X posts | Days 1–5 | 30 |
+| Show HN and DevHunt | Days 3–7 | 25 |
+| Substack and newsletters | Days 7–20 | 15 |
+| Directory listings | Days 10–20 | 15 |
+| Direct founder outreach | Days 10–30 | 15 |
+| **Total** | **30 days** | **100** |
+
+1. Publish a worked example on LinkedIn and X using 40,000 monthly support chats and 200,000 ticket classifications. Show how the estimate changes when only ticket tagging moves to batch processing. Link to the public example report.
+2. Launch on Show HN and DevHunt with the calculation steps and invite readers to challenge the routing assumptions.
+3. Pitch a short, reproducible cost comparison to 10–15 AI engineering newsletter authors.
+4. Check Futurepedia, Toolify, and There’s An AI For That for free submission options. Skip paid placements.
+5. Contact 25–30 technical founders whose products use similar workflows. Share a relevant example and ask them to rerun it with their own numbers. Fifteen completions is an ambitious target, so check responses after the first ten messages.
+
+## 5. Meterline’s exclusive distribution channel
+
+With customer permission, Meterline could aggregate anonymized usage from its routing gateway for a recurring *State of LLM Spend* report. Each edition could show the distribution of cost per thousand requests for a task such as classification. Publish the sample size and methodology, suppress small groups, and link to Calibrate so readers can compare their own workload. This proposal depends on access to Meterline’s gateway data.
+
+## 6. Week-one targets
+
+| Metric | Week 1 | First 30 days |
+| --- | ---: | ---: |
+| Unique visitors | 150 | 500 |
+| First completed reports | 30 | 100 |
+| Emails captured | 6 | 20 |
+| Public reports shared | 4 | 15 |
+| Meterline calls booked | 2 | 8 |
+
+The 30-day targets imply 20% visitor-to-report conversion and 8% report-to-call conversion. Prioritize calls with teams whose estimated monthly savings exceed $1,000.
