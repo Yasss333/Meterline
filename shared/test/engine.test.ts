@@ -12,7 +12,7 @@ import type { WorkloadLine } from "../src/index.js";
 const baseLine: WorkloadLine = {
   id: "l1",
   provider: "OpenAI",
-  model: "openai/gpt-4.1",
+  model: "openai/gpt-6.2-sol",
   requestsPerMonth: 100_000,
   avgInputTokens: 2_000,
   avgOutputTokens: 500,
@@ -24,33 +24,83 @@ const baseLine: WorkloadLine = {
 
 describe("monthlyCost", () => {
   it("computes plain list-price cost correctly", () => {
-    const m = getModel("openai/gpt-4.1")!;
-    // 100k * (2000*2.0 + 500*8.0)/1e6 = 100k * 0.008 = $800
-    expect(monthlyCost(m, baseLine)).toBeCloseTo(800, 5);
+    const m = getModel("openai/gpt-6.2-sol")!;
+    // 100k * (2000*2 + 500*10)/1e6 = $900
+    expect(monthlyCost(m, baseLine)).toBeCloseTo(900, 5);
   });
 
-  it("applies cache discount only to the prefix share", () => {
-    const m = getModel("openai/gpt-4.1")!; // cached input $0.5/1M
-    const cached = monthlyCost(m, baseLine, { useCache: true, useBatch: false });
-    // effective input price = 2.0*0.5 + 0.5*0.5 = 1.25
-    // per req = 2000*1.25 + 500*8 = 2500+4000 = 6500/1e6 = 0.0065 -> $650
-    expect(cached).toBeCloseTo(650, 5);
+  it("does not claim caching savings without write counts and TTL", () => {
+    const m = getModel("openai/gpt-6.2-sol")!;
+    expect(monthlyCost(m, baseLine, { useCache: true, useBatch: false }))
+      .toBeCloseTo(monthlyCost(m, baseLine), 6);
+  });
+
+  it("uses verified cache-hit rate for models without separate write charges", () => {
+    const m = getModel("deepseek/deepseek-flash")!;
+    const line = { ...baseLine, cacheablePrefixShare: 0.5 };
+    const uncached = monthlyCost(m, line);
+    const cached = monthlyCost(m, line, { useCache: true, useBatch: false });
+    // (2000 * (.3*.5 + .006*.5) + 500*1.2) / 1M * 100k
+    expect(uncached).toBeCloseTo(120, 6);
+    expect(cached).toBeCloseTo(90.6, 6);
   });
 
   it("applies batch multiplier to the batchable share", () => {
-    const m = getModel("openai/gpt-4.1")!; // batch 0.5
+    const m = getModel("openai/gpt-6.2-sol")!; // batch 0.5
     const batched = monthlyCost(m, baseLine, { useCache: false, useBatch: true });
-    // latency factor = 0.5 + 0.5*0.5 = 0.75 -> 800*0.75 = 600
-    expect(batched).toBeCloseTo(600, 5);
+    // 50% batchable requests * 50% discount => 900 * .75 = $675
+    expect(batched).toBeCloseTo(675, 5);
   });
 
-  it("ignores caching for providers without cache pricing", () => {
-    const m = getModel("groq/llama-3.1-8b-instant")!;
+  it("ignores caching when cache pricing is unconfirmed", () => {
+    const m = getModel("groq/qwen/qwen3.8-27b")!;
     const line = { ...baseLine, cacheablePrefixShare: 0.9 };
     expect(monthlyCost(m, line, { useCache: true, useBatch: false })).toBeCloseTo(
       monthlyCost(m, line, { useCache: false, useBatch: false }),
       8,
     );
+  });
+});
+
+describe("new pricing constraints", () => {
+  it("switches the entire OpenAI request to long-context rates", () => {
+    const m = getModel("openai/gpt-6.2-sol")!;
+    const line = { ...baseLine, requestsPerMonth: 1, avgInputTokens: 272001 };
+    expect(monthlyCost(m, line)).toBeCloseTo(
+      (272001 * 4 + 500 * 15) / 1_000_000, 9,
+    );
+  });
+
+  it("switches Haiku rate for input requests over 100k", () => {
+    const m = getModel("anthropic/claude-haiku-5-5")!;
+    const line = { ...baseLine, requestsPerMonth: 1, avgInputTokens: 100001 };
+    expect(monthlyCost(m, line)).toBeCloseTo(
+      (100001 * .5 + 500 * 2.5) / 1_000_000, 9,
+    );
+  });
+
+  it("does not apply a time-of-day DeepSeek discount as batch", () => {
+    const m = getModel("deepseek/deepseek-v4-pro")!;
+    expect(m.batchMultiplier).toBe(1);
+    expect(monthlyCost(m, baseLine, { useCache: false, useBatch: true }))
+      .toBeCloseTo(monthlyCost(m, baseLine), 8);
+  });
+
+  it("does not stack Groq batch discount on cached prices", () => {
+    const m = getModel("groq/openai/gpt-oss-120b")!;
+    const line = { ...baseLine, requestsPerMonth: 1, batchableShare: 1 };
+    const batch = monthlyCost(m, line, { useCache: true, useBatch: true });
+    const noCache = monthlyCost(m, line, { useCache: false, useBatch: true });
+    expect(batch).toBeCloseTo(noCache, 9);
+  });
+
+  it("lists exactly two DeepSeek provider model IDs", () => {
+    expect(MODELS.filter((m) => m.provider === "DeepSeek")).toHaveLength(2);
+  });
+
+  it("catalog IDs and vendor API IDs are unique and nonempty", () => {
+    expect(new Set(MODELS.map((m) => m.id)).size).toBe(MODELS.length);
+    expect(MODELS.every((m) => Boolean(m.apiModelId))).toBe(true);
   });
 });
 
@@ -107,7 +157,7 @@ describe("computeReport", () => {
     const report = computeReport({
       lines: [
         baseLine,
-        { ...baseLine, id: "l2", model: "anthropic/claude-sonnet-4.5", provider: "Anthropic" },
+        { ...baseLine, id: "l2", model: "anthropic/claude-sonnet-5-5", provider: "Anthropic" },
       ],
     });
     expect(report.lines).toHaveLength(2);
@@ -122,7 +172,7 @@ describe("computeReport", () => {
   });
 
   it("flags already-efficient workloads honestly", () => {
-    const cheap = getModel("groq/llama-3.1-8b-instant")!;
+    const cheap = getModel("groq/qwen/qwen3.8-27b")!;
     const report = computeReport({
       lines: [
         {
