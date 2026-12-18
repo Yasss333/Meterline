@@ -96,8 +96,9 @@ export function monthlyCost(
        line.avgOutputTokens * price.outputPer1M) / 1_000_000 * model.batchMultiplier
     : standardPerRequest * model.batchMultiplier;
 
+  // Non-stacking discounts must never make eligible batch work more expensive.
   return line.requestsPerMonth * (
-    (1 - batchShare) * standardPerRequest + batchShare * batchPerRequest
+    (1 - batchShare) * standardPerRequest + batchShare * Math.min(standardPerRequest, batchPerRequest)
   );
 }
 
