@@ -214,7 +214,8 @@ export const MODELS: ModelSpec[] = [
       "code_generation": 3,
       "rag_qa": 3,
       "agentic": 3
-    }
+    },
+    "cacheSavingsEligible": false
   },
   {
     "id": "google/gemini-4-hydrogen",
@@ -233,7 +234,8 @@ export const MODELS: ModelSpec[] = [
       "code_generation": 3,
       "rag_qa": 3,
       "agentic": 2
-    }
+    },
+    "cacheSavingsEligible": false
   },
   {
     "id": "google/gemini-3.5-flash-lite",
@@ -273,7 +275,8 @@ export const MODELS: ModelSpec[] = [
       "code_generation": 2,
       "rag_qa": 2,
       "agentic": 2
-    }
+    },
+    "cacheSavingsEligible": false
   },
   {
     "id": "mistral/mistral-5-flash",
@@ -293,7 +296,8 @@ export const MODELS: ModelSpec[] = [
       "rag_qa": 2,
       "agentic": 2
     },
-    "preview": true
+    "preview": true,
+    "cacheSavingsEligible": false
   },
   {
     "id": "mistral/mistral-5-nano",
@@ -313,7 +317,8 @@ export const MODELS: ModelSpec[] = [
       "rag_qa": 1,
       "agentic": 1
     },
-    "preview": true
+    "preview": true,
+    "cacheSavingsEligible": false
   },
   {
     "id": "deepseek/deepseek-v4-pro",
@@ -383,7 +388,8 @@ export const MODELS: ModelSpec[] = [
       "rag_qa": 2,
       "agentic": 2
     },
-    "batchCacheStacking": false
+    "batchCacheStacking": false,
+    "cacheSavingsEligible": false
   },
   {
     "id": "groq/openai/gpt-oss-20b",
@@ -403,7 +409,8 @@ export const MODELS: ModelSpec[] = [
       "rag_qa": 1,
       "agentic": 1
     },
-    "batchCacheStacking": false
+    "batchCacheStacking": false,
+    "cacheSavingsEligible": false
   },
   {
     "id": "groq/qwen/qwen3.8-27b",
