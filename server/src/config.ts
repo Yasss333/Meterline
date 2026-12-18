@@ -1,4 +1,12 @@
-import "dotenv/config";
+import { fileURLToPath } from "node:url";
+import dotenv from "dotenv";
+
+// npm runs server scripts inside server/. Neon writes to the workspace root.
+dotenv.config({
+  path: ["../../.env.local", "../../.env", "../.env.local", "../.env"].map(
+    (path) => fileURLToPath(new URL(path, import.meta.url)),
+  ),
+});
 
 export const config = {
   port: Number(process.env.PORT ?? 4000),
