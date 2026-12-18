@@ -18,6 +18,7 @@ export function loadState(): WizardState {
     if (!raw) return EMPTY;
     const state = { ...EMPTY, ...(JSON.parse(raw) as WizardState) };
     if (state.workload) {
+      const previousIds = state.workload.lines.map((line) => line.model).join("|");
       state.workload.lines = state.workload.lines.map((line) => {
         const matched = MODELS.find((m) => m.id === line.model);
         if (matched) return line;
@@ -25,8 +26,8 @@ export function loadState(): WizardState {
         const replacement = MODELS.find((m) => m.provider === line.provider) ?? MODELS[0]!;
         return { ...line, provider: replacement.provider, model: replacement.id };
       });
-      // Cached results were computed using the old pricing catalog; recompute.
-      state.results = null;
+      // Clear only results from workloads actually remapped from a retired model.
+      if (state.workload.lines.map((line) => line.model).join("|") !== previousIds) state.results = null;
     }
     return state;
   } catch {
