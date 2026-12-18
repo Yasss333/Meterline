@@ -36,11 +36,11 @@ const fmt = (n: number) =>
   n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${Math.round(n).toLocaleString()}`;
 
 const LEVER_META: { key: keyof CostReport["leverTotals"]; label: string; icon: LucideIcon; color: string }[] = [
-  { key: "downgrade", label: "Model downgrade", icon: TrendingDown, color: "#2366b9" },
-  { key: "caching", label: "Prompt caching", icon: Zap, color: "#103b46" },
-  { key: "batch", label: "Batch API", icon: CalendarClock, color: "#ff3c64" },
-  { key: "routing", label: "Smart routing", icon: Route, color: "#39866b" },
-  { key: "committedCapacity", label: "Committed capacity (−20%)", icon: Layers, color: "#b57c25" },
+  { key: "downgrade", label: "Model downgrade", icon: TrendingDown, color: "var(--chart-blue)" },
+  { key: "caching", label: "Prompt caching", icon: Zap, color: "var(--chart-teal)" },
+  { key: "batch", label: "Batch API", icon: CalendarClock, color: "var(--chart-coral)" },
+  { key: "routing", label: "Smart routing", icon: Route, color: "var(--chart-green)" },
+  { key: "committedCapacity", label: "Committed capacity (−20%)", icon: Layers, color: "var(--chart-amber)" },
 ];
 
 export function Results({ report, workload }: { report: CostReport; workload: Workload }) {
@@ -176,12 +176,15 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} layout="vertical" margin={{ left: 24, right: 24 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#dce0d6" horizontal={false} />
-                <XAxis type="number" tickFormatter={(v) => `$${v}`} stroke="#5e6b6b" fontSize={12} />
-                <YAxis type="category" dataKey="name" width={150} stroke="#5e6b6b" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" horizontal={false} />
+                <XAxis type="number" tickFormatter={(v) => `$${v}`} stroke="var(--color-muted)" fontSize={12} />
+                <YAxis type="category" dataKey="name" width={150} stroke="var(--color-muted)" fontSize={12} />
                 <Tooltip
+                  cursor={{ fill: "var(--chart-hover)" }}
+                  itemStyle={{ color: "var(--color-ink)" }}
+                  labelStyle={{ color: "var(--color-ink)" }}
                   formatter={(v) => [`$${Number(v).toLocaleString()}/mo`, "Savings"]}
-                  contentStyle={{ background: "#ffffff", border: "1px solid #dce0d6", borderRadius: 8, color: "#103b46" }}
+                  contentStyle={{ background: "var(--color-surface)", border: "1px solid var(--color-control)", borderRadius: 8, color: "var(--color-ink)" }}
                 />
                 <Bar dataKey="value" radius={[0, 6, 6, 0]}>
                   {chartData.map((d) => (
