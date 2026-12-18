@@ -51,7 +51,9 @@ export function priceForRequest(model: ModelSpec, inputTokens: number) {
     };
   }
   return {
-    ...priceForRequest(model, line.avgInputTokens),
+    inputPer1M: model.inputPer1M,
+    outputPer1M: model.outputPer1M,
+    cachedInputPer1M: model.cachedInputPer1M,
   };
 }
 
@@ -117,9 +119,7 @@ function toOption(model: ModelSpec, line: WorkloadLine): ModelOption {
     model: model.id,
     label: model.label,
     tier: tierForTask(model, line.taskType),
-    inputPer1M: model.inputPer1M,
-    outputPer1M: model.outputPer1M,
-    cachedInputPer1M: model.cachedInputPer1M,
+    ...priceForRequest(model, line.avgInputTokens),
     batchMultiplier: model.batchMultiplier,
     effectiveMonthlyCost: effectiveCost(model, line),
     meetsRequirement: qualifies(model, line),
