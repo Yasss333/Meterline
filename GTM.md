@@ -37,7 +37,15 @@ Count each person once, when they complete their first cost report. Attribute th
 
 With customer permission, Meterline could aggregate anonymized usage from its routing gateway for a recurring *State of LLM Spend* report. Each edition could show the distribution of cost per thousand requests for a task such as classification. Publish the sample size and methodology, suppress small groups, and link to Calibrate so readers can compare their own workload. This proposal depends on access to Meterline’s gateway data.
 
-## 6. Week-one targets
+## 6. Security-led customer acquisition
+
+Reach fintech, healthcare, and enterprise SaaS teams when a customer security review prompts a search for “self-hosted LLM vs API costs.” Publish a comparison on LinkedIn using synthetic workloads.
+
+Calibrate could ask “How sensitive is the data your AI processes?” Teams could select public, internal, confidential, or restricted without sharing prompts. Compare hosted APIs, dedicated deployments, and self-hosting against cost, quality, and data residency requirements.
+
+Test whether these leads book more calls. Meterline could offer service-level and data processing agreements covering isolation, encryption, retention, deletion, training restrictions, uptime, and incident notification once it verifies those controls.
+
+## 7. Week-one targets
 
 | Metric | Week 1 | First 30 days |
 | --- | ---: | ---: |
