@@ -57,7 +57,7 @@ export default function Wizard() {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10">
         <div className="mb-6 flex items-center justify-between">
-          <button onClick={() => setStep("input")} className="flex items-center gap-1 text-sm text-slate-400 hover:text-slate-200">
+          <button onClick={() => setStep("input")} className="flex items-center gap-1 text-sm text-muted hover:text-ink">
             <ArrowLeft className="h-4 w-4" /> Edit workload
           </button>
           <Button variant="ghost" size="sm" onClick={startOver}>Start over</Button>
@@ -70,10 +70,9 @@ export default function Wizard() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
       <header className="mb-10 text-center">
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-          Are you overpaying for LLMs?
-        </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-lg text-slate-400">
+        <p className="cal-eyebrow justify-center">A LITTLE CLARITY FOR YOUR LLM BILL</p>
+        <h1 className="cal-calculator-title">Big ideas. <em>Smarter spend.</em></h1>
+        <p className="mx-auto mt-4 max-w-2xl text-lg text-muted">
           Describe your workload. See what cheaper models, caching, batch pricing and smart
           routing could save you — in dollars, per month.
         </p>
@@ -83,7 +82,7 @@ export default function Wizard() {
         <IntakeBox onParsed={handleParsed} />
 
         {intakeNote && (
-          <div className="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-300">
+          <div className="flex items-start gap-2 rounded-lg border border-line bg-white px-4 py-3 text-sm text-ink">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
             <span>{intakeNote}</span>
           </div>
@@ -96,14 +95,14 @@ export default function Wizard() {
         )}
 
         <Card>
-          <h2 className="mb-1 text-lg font-semibold text-slate-100">Your workloads</h2>
-          <p className="mb-5 text-sm text-slate-400">
+          <h2 className="mb-1 text-lg font-semibold text-ink">Your workloads</h2>
+          <p className="mb-5 text-sm text-muted">
             One line per model+task combination. Everything persists across reloads.
           </p>
           <WorkloadForm workload={workload} onChange={(w) => update({ workload: w })} />
         </Card>
 
-        {calcError && <p className="text-sm text-rose-400">{calcError}</p>}
+        {calcError && <p className="text-sm text-danger">{calcError}</p>}
 
         <div className="flex justify-center pb-8">
           <Button size="lg" onClick={runCalculate} disabled={calculating}>
@@ -116,8 +115,8 @@ export default function Wizard() {
           </Button>
         </div>
 
-        <footer className="pb-10 text-center text-xs text-slate-600">
-          Free forever · No login · Prices from official provider pages · Savings are estimates
+        <footer className="pb-10 text-center text-xs text-muted">
+          Calibarate · Free to use · No login · Prices from official provider pages · Savings are estimates
         </footer>
       </div>
     </div>

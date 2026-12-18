@@ -20,20 +20,20 @@ export default function SharedReport() {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
         <h1 className="text-2xl font-bold">Report not found</h1>
-        <p className="mt-2 text-slate-400">{error}</p>
-        <Link to="/" className="mt-6 inline-block text-brand-400 underline">Run a new analysis →</Link>
+        <p className="mt-2 text-muted">{error}</p>
+        <Link to="/calculator" className="mt-6 inline-block text-brand-400 underline">Run a new analysis →</Link>
       </div>
     );
   }
   if (!report) {
-    return <div className="py-24 text-center text-slate-400">Loading report…</div>;
+    return <div className="py-24 text-center text-muted">Loading report…</div>;
   }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
       <div className="mb-6 flex items-center justify-between">
-        <Link to="/" className="text-sm text-slate-400 hover:text-slate-200">← Meterline</Link>
-        <span className="text-xs text-slate-500">Shared report · no personal data</span>
+        <Link to="/" className="text-sm text-muted hover:text-ink">← Calibarate</Link>
+        <span className="text-xs text-muted">Shared report · no personal data</span>
       </div>
       <Results report={report.results} workload={report.workload} />
     </div>

@@ -15,7 +15,7 @@ const smtp = nodemailer.createTransport({
 });
 const mime = nodemailer.createTransport({ streamTransport: true, buffer: true });
 
-async function sendViaGmailApi(message: { from: string; to: string; subject: string; html: string }) {
+async function sendViaGmailApi(message: { from: string; to: string; subject: string; html: string; text: string }) {
   const token = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     body: new URLSearchParams({
@@ -54,20 +54,21 @@ export async function sendReportEmail(
     (transport === "gmail-smtp" && config.gmailAddress && config.gmailAppPassword) ||
     (transport === "gmail-api" && config.gmailAddress && config.gmailClientId &&
       config.gmailClientSecret && config.gmailRefreshToken) ||
-    (transport === "resend" && resend);
+    (transport === "resend" && resend && config.emailFrom);
   if (!configured) return { sent: false, reason: "Report email is not configured." };
 
   try {
     const message = {
       from: transport === "resend" ? config.emailFrom : `Calibrate <${config.gmailAddress}>`,
       to,
+      text: `Your Calibarate cost report is ready. View your estimates: ${reportUrl}`,
       subject: `Your LLM cost report: ~$${Math.round(savingsMonthly).toLocaleString()}/mo in savings`,
       html: `
         <div style="font-family:system-ui,sans-serif;max-width:560px">
-          <h2 style="color:#0f172a">Your Meterline cost report is ready</h2>
+          <h2 style="color:#103b46">Your Calibarate cost report is ready</h2>
           <p>We found roughly <strong>$${Math.round(savingsMonthly).toLocaleString()}/month</strong> in reachable savings on your LLM workload.</p>
-          <p><a href="${reportUrl}" style="display:inline-block;background:#4f46e5;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">View your report</a></p>
-          <p style="color:#64748b;font-size:13px">This link is public but contains no personal data — share it freely.</p>
+          <p><a href="${reportUrl}" style="display:inline-block;background:#2366b9;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">View your report</a></p>
+          <p style="color:#64748b;font-size:13px">This public link shows your workload and estimates. It omits your email and company name.</p>
         </div>`,
     };
     let accepted = false;
@@ -79,12 +80,13 @@ export async function sendReportEmail(
     } else if (resend) {
       const { data, error } = await resend.emails.send(message);
       accepted = !error && Boolean(data?.id);
+      if (!accepted) console.warn("Resend rejected the report email", { code: error?.name ?? "missing_message_id" });
     }
     if (accepted) return { sent: true };
     console.error("Report email rejected by provider:", transport);
-    return { sent: false, reason: "The email provider could not send your report." };
+    return { sent: false, reason: "Email delivery is unavailable. You can copy your report link below." };
   } catch (err) {
     console.error("Report email request failed:", transport, err instanceof Error ? err.name : "unknown error");
-    return { sent: false, reason: "The email provider could not send your report." };
+    return { sent: false, reason: "Email delivery is unavailable. You can copy your report link below." };
   }
 }

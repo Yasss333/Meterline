@@ -17,6 +17,8 @@ const MODEL_CATALOG_FOR_PROMPT = MODELS.map(
 
 export const INTAKE_SYSTEM_PROMPT = `You convert a user's plain-English description of their LLM usage into structured workload lines for a cost-optimization tool.
 
+Return a JSON object with exactly these top-level keys: "lines" (array), "summary" (string), and "inferred" (array of objects with "field", "value", and optional "reason"). Do not wrap JSON in Markdown.
+
 Rules:
 - Extract 1-5 workload "lines". Each line is one distinct model+task combination (e.g. "support bot on GPT-4" and "nightly ticket tagging" are two lines).
 - For each line fill: provider, model, requestsPerMonth, avgInputTokens, avgOutputTokens, taskType, qualityRequirement, cacheablePrefixShare, batchableShare.
@@ -38,7 +40,6 @@ export function buildIntakeUserPrompt(text: string): string {
 }
 
 // ---------- Daily spend cap ----------
-// llama-3.3-70b-versatile on Groq: ~$0.59/1M input, $0.79/1M output.
 // We estimate ~$0.001 per intake call and stop at the configured daily cap.
 const ESTIMATED_COST_PER_CALL_USD = 0.001;
 
@@ -83,7 +84,7 @@ export class GroqIntakeClient implements IntakeClient {
   private client: Groq | null = null;
 
   constructor(private apiKey: string = config.groqApiKey) {
-    if (apiKey) this.client = new Groq({ apiKey });
+    if (apiKey) this.client = new Groq({ apiKey, timeout: 10_000, maxRetries: 0 });
   }
 
   async parse(text: string): Promise<IntakeResult> {
@@ -100,7 +101,7 @@ export class GroqIntakeClient implements IntakeClient {
     try {
       checkSpendCap();
       const completion = await this.client.chat.completions.create({
-        model: "llama-3.3-70b-versatile",
+        model: "openai/gpt-oss-20b",
         temperature: 0,
         max_tokens: 2000,
         response_format: { type: "json_object" },

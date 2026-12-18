@@ -19,7 +19,7 @@ export const config = {
   gmailClientSecret: process.env.GMAIL_CLIENT_SECRET ?? "",
   gmailRefreshToken: process.env.GMAIL_REFRESH_TOKEN ?? "",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
-  emailFrom: process.env.EMAIL_FROM ?? "Meterline <reports@meterline.app>",
+  emailFrom: process.env.EMAIL_FROM?.trim() ?? "",
   /** Public URL of the deployed React app (Vercel). Used for CTAs. */
   publicBaseUrl: (process.env.PUBLIC_BASE_URL ?? "http://localhost:5173").replace(
     /\/$/,

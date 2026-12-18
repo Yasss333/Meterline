@@ -37,11 +37,11 @@ export function IntakeBox({
     <div className="rounded-xl border border-brand-500/30 bg-gradient-to-br from-brand-600/10 to-transparent p-5">
       <div className="mb-3 flex items-center gap-2">
         <Wand2 className="h-5 w-5 text-brand-400" />
-        <h3 className="text-sm font-semibold text-slate-200">
+        <h3 className="text-sm font-semibold text-ink">
           Describe it in plain English (optional)
         </h3>
       </div>
-      <p className="mb-3 text-xs text-slate-400">
+      <p className="mb-3 text-xs text-muted">
         We'll fill in the form for you. You review everything before any math happens.
       </p>
       <Textarea
@@ -58,13 +58,13 @@ export function IntakeBox({
         </Button>
         <button
           type="button"
-          className="text-xs text-slate-500 underline hover:text-slate-300"
+          className="text-xs text-muted underline hover:text-ink"
           onClick={() => setText(EXAMPLE)}
         >
           Try an example
         </button>
       </div>
-      {error && <p className="mt-2 text-xs text-rose-400">{error}</p>}
+      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
     </div>
   );
 }

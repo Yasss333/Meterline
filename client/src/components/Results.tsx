@@ -36,11 +36,11 @@ const fmt = (n: number) =>
   n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${Math.round(n).toLocaleString()}`;
 
 const LEVER_META: { key: keyof CostReport["leverTotals"]; label: string; icon: LucideIcon; color: string }[] = [
-  { key: "downgrade", label: "Model downgrade", icon: TrendingDown, color: "#6366f1" },
-  { key: "caching", label: "Prompt caching", icon: Zap, color: "#22d3ee" },
-  { key: "batch", label: "Batch API", icon: CalendarClock, color: "#a78bfa" },
-  { key: "routing", label: "Smart routing", icon: Route, color: "#34d399" },
-  { key: "committedCapacity", label: "Committed capacity (−20%)", icon: Layers, color: "#fbbf24" },
+  { key: "downgrade", label: "Model downgrade", icon: TrendingDown, color: "#2366b9" },
+  { key: "caching", label: "Prompt caching", icon: Zap, color: "#103b46" },
+  { key: "batch", label: "Batch API", icon: CalendarClock, color: "#ff3c64" },
+  { key: "routing", label: "Smart routing", icon: Route, color: "#39866b" },
+  { key: "committedCapacity", label: "Committed capacity (−20%)", icon: Layers, color: "#b57c25" },
 ];
 
 export function Results({ report, workload }: { report: CostReport; workload: Workload }) {
@@ -90,55 +90,56 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 cal-results">
+      <header className="cal-report-heading"><p className="cal-eyebrow">YOUR COST CHECKUP</p><h1>Your budget.<br /><em>A clearer picture.</em></h1><p>Explore your options, understand the trade-offs, and make every token count.</p></header>
       {/* Headline */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Card className="col-span-2">
-          <div className="text-xs uppercase tracking-wide text-slate-400">You spend today</div>
-          <div className="mt-1 text-4xl font-bold text-slate-100">{fmt(report.totals.currentMonthly)}<span className="text-lg text-slate-400">/mo</span></div>
+          <div className="text-xs uppercase tracking-wide text-muted">You spend today</div>
+          <div className="mt-1 text-4xl font-bold text-ink">{fmt(report.totals.currentMonthly)}<span className="text-lg text-muted">/mo</span></div>
         </Card>
         <Card>
-          <div className="text-xs uppercase tracking-wide text-slate-400">Optimized</div>
-          <div className="mt-1 text-3xl font-bold text-emerald-400">{fmt(report.totals.optimizedMonthly)}<span className="text-base text-slate-400">/mo</span></div>
+          <div className="text-xs uppercase tracking-wide text-muted">Optimized</div>
+          <div className="mt-1 text-3xl font-bold text-positive">{fmt(report.totals.optimizedMonthly)}<span className="text-base text-muted">/mo</span></div>
         </Card>
-        <Card className="border-emerald-500/30 bg-emerald-500/5">
-          <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-emerald-300">
+        <Card className="border-line bg-positive/5">
+          <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-positive">
             <PiggyBank className="h-3.5 w-3.5" /> Savings
           </div>
-          <div className="mt-1 text-3xl font-bold text-emerald-400">{fmt(report.totals.savingsMonthly)}<span className="text-base text-slate-400">/mo</span></div>
-          <div className="text-xs text-slate-400">{fmt(report.totals.savingsAnnual)}/yr · {Math.round(report.totals.savingsPct)}%</div>
+          <div className="mt-1 text-3xl font-bold text-positive">{fmt(report.totals.savingsMonthly)}<span className="text-base text-muted">/mo</span></div>
+          <div className="text-xs text-muted">{fmt(report.totals.savingsAnnual)}/yr · {Math.round(report.totals.savingsPct)}%</div>
         </Card>
       </div>
 
-      <p className="text-lg text-slate-300">{report.verdict.headline}</p>
-      <p className="-mt-4 text-sm text-slate-400">{report.verdict.detail}</p>
+      <p className="text-lg text-ink">{report.verdict.headline}</p>
+      <p className="-mt-4 text-sm text-muted">{report.verdict.detail}</p>
 
       {/* Per-line breakdown */}
       <Card>
-        <h3 className="mb-4 text-sm font-semibold text-slate-200">Per-line breakdown</h3>
+        <h3 className="mb-4 text-sm font-semibold text-ink">Per-line breakdown</h3>
         <div className="space-y-4">
           {report.lines.map((l) => (
-            <div key={l.line.id} className="rounded-lg border border-slate-800 p-4">
+            <div key={l.line.id} className="rounded-lg border border-line p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-medium text-slate-200">{l.line.model}</span>
+                  <span className="font-medium text-ink">{l.line.model}</span>
                   <Badge className="ml-2">{TASK_TYPE_LABELS[l.line.taskType]}</Badge>
                 </div>
-                <div className="text-sm text-slate-400">
+                <div className="text-sm text-muted">
                   {fmt(l.currentMonthlyCost)} <ArrowRight className="inline h-3.5 w-3.5" />{" "}
-                  <span className="font-semibold text-emerald-400">{fmt(l.optimizedMonthlyCost)}</span>{" "}
-                  <span className="text-emerald-300">(−{fmt(l.savingsMonthly)}/mo)</span>
+                  <span className="font-semibold text-positive">{fmt(l.optimizedMonthlyCost)}</span>{" "}
+                  <span className="text-positive">(−{fmt(l.savingsMonthly)}/mo)</span>
                 </div>
               </div>
-              <p className="mt-2 text-sm text-slate-400">
-                <span className="text-slate-300">→ {l.recommended.label}</span> — {l.recommended.reason}
+              <p className="mt-2 text-sm text-muted">
+                <span className="text-ink">→ {l.recommended.label}</span> — {l.recommended.reason}
               </p>
 
               {/* Top 3 options */}
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-left text-slate-500">
+                    <tr className="text-left text-muted">
                       <th className="py-1 pr-4">Option</th>
                       <th className="py-1 pr-4">Tier</th>
                       <th className="py-1 pr-4">In / out per 1M</th>
@@ -147,12 +148,12 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
                   </thead>
                   <tbody>
                     {l.topOptions.map((o) => (
-                      <tr key={o.model} className="border-t border-slate-800/60 text-slate-300">
+                      <tr key={o.model} className="border-t border-line text-ink">
                         <td className="py-1.5 pr-4">
                           {o.label}
-                          {!o.meetsRequirement && <span className="ml-1 text-slate-500">(below bar)</span>}
+                          {!o.meetsRequirement && <span className="ml-1 text-muted">(below bar)</span>}
                           {o.model === l.recommended.model && (
-                            <BadgeCheck className="ml-1 inline h-3.5 w-3.5 text-emerald-400" />
+                            <BadgeCheck className="ml-1 inline h-3.5 w-3.5 text-positive" />
                           )}
                         </td>
                         <td className="py-1.5 pr-4">{"★".repeat(o.tier)}{"☆".repeat(3 - o.tier)}</td>
@@ -171,16 +172,16 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
       {/* Lever chart */}
       {chartData.length > 0 && (
         <Card>
-          <h3 className="mb-4 text-sm font-semibold text-slate-200">Where the savings come from</h3>
+          <h3 className="mb-4 text-sm font-semibold text-ink">Where the savings come from</h3>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} layout="vertical" margin={{ left: 24, right: 24 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
-                <XAxis type="number" tickFormatter={(v) => `$${v}`} stroke="#64748b" fontSize={12} />
-                <YAxis type="category" dataKey="name" width={150} stroke="#94a3b8" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#dce0d6" horizontal={false} />
+                <XAxis type="number" tickFormatter={(v) => `$${v}`} stroke="#5e6b6b" fontSize={12} />
+                <YAxis type="category" dataKey="name" width={150} stroke="#5e6b6b" fontSize={12} />
                 <Tooltip
                   formatter={(v) => [`$${Number(v).toLocaleString()}/mo`, "Savings"]}
-                  contentStyle={{ background: "#0f172a", border: "1px solid #334155", borderRadius: 8 }}
+                  contentStyle={{ background: "#ffffff", border: "1px solid #dce0d6", borderRadius: 8, color: "#103b46" }}
                 />
                 <Bar dataKey="value" radius={[0, 6, 6, 0]}>
                   {chartData.map((d) => (
@@ -190,7 +191,7 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-muted">
             Levers apply in order — downgrade → caching → batch → routing → committed capacity — so no saving is counted twice.
           </p>
         </Card>
@@ -199,8 +200,8 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
       {/* Meterline CTA / honest low-savings note */}
       {highSavings ? (
         <Card className="border-brand-500/40 bg-brand-600/10">
-          <h3 className="text-lg font-semibold text-slate-100">Savings at this scale? Let's talk.</h3>
-          <p className="mt-1 text-sm text-slate-300">
+          <h3 className="text-lg font-semibold text-ink">Savings at this scale? Let's talk.</h3>
+          <p className="mt-1 text-sm text-ink">
             Meterline's routing gateway and committed-use capacity can capture savings beyond what
             self-serve changes reach. Save your report and we'll reach out — or reply to the email
             we send you.
@@ -208,10 +209,10 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
         </Card>
       ) : (
         <Card>
-          <h3 className="text-sm font-semibold text-slate-200">Honest take</h3>
-          <p className="mt-1 text-sm text-slate-400">
+          <h3 className="text-sm font-semibold text-ink">Honest take</h3>
+          <p className="mt-1 text-sm text-muted">
             {report.totals.savingsMonthly < 50
-              ? "Your setup is already close to optimal — savings under $50/mo aren't worth churn. Save your report and we'll email you if model prices drop."
+              ? "Your setup is already close to optimal — savings under $50/mo aren't worth churn. Save your report to revisit your estimates later."
               : "Solid savings available. The model swaps above are the fastest win; caching and batch come next."}
           </p>
         </Card>
@@ -221,14 +222,14 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
       <Card>
         {saved ? (
           <div className="text-center">
-            <BadgeCheck className="mx-auto h-10 w-10 text-emerald-400" />
-            <h3 className="mt-2 text-lg font-semibold text-slate-100">Report saved</h3>
-            <p className="mt-1 text-sm text-slate-400">
+            <BadgeCheck className="mx-auto h-10 w-10 text-positive" />
+            <h3 className="mt-2 text-lg font-semibold text-ink">Report saved</h3>
+            <p className="mt-1 text-sm text-muted">
               {saved.emailSent
-                ? "We emailed you the link."
+                ? "Your report email was accepted for sending."
                 : saved.emailNote ?? "Email isn't configured on this deployment — copy your link below."}
             </p>
-            <div className="mx-auto mt-4 flex max-w-md items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
+            <div className="mx-auto mt-4 flex max-w-md items-center gap-2 rounded-lg border border-line bg-paper p-3">
               <Input readOnly value={saved.publicUrl} className="border-0 bg-transparent" onFocus={(e) => e.target.select()} />
               <Button
                 size="sm"
@@ -238,18 +239,18 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
                 Copy
               </Button>
             </div>
-            <p className="mt-3 text-xs text-slate-500">
-              The public link strips your email and company — safe to share.
+            <p className="mt-3 text-xs text-muted">
+              The public link omits your email and company, but shows your workload and savings.
             </p>
           </div>
         ) : (
           <form onSubmit={submitLead} className="space-y-4">
             <div>
-              <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-100">
+              <h3 className="flex items-center gap-2 text-lg font-semibold text-ink">
                 <Mail className="h-5 w-5 text-brand-400" /> Save this report
               </h3>
-              <p className="mt-1 text-sm text-slate-400">
-                Get a permanent link and an email when model prices change. No spam.
+              <p className="mt-1 text-sm text-muted">
+                Save a shareable report link and receive it by email when email delivery is available.
               </p>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -275,7 +276,7 @@ export function Results({ report, workload }: { report: CostReport; workload: Wo
                 </Select>
               </div>
             </div>
-            {saveError && <p className="text-sm text-rose-400">{saveError}</p>}
+            {saveError && <p className="text-sm text-danger">{saveError}</p>}
             <Button type="submit" disabled={saving}>
               {saving ? "Saving…" : <><Send className="h-4 w-4" /> Email me my report</>}
             </Button>

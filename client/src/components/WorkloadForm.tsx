@@ -9,17 +9,17 @@ import {
   type Workload,
   type WorkloadLine,
 } from "@meterline/shared";
-import { Button, Input, Label, Select } from "./ui";
+import { Button, Input, Select } from "./ui";
 import { newLine } from "../lib/store";
 
 const PROVIDERS = [...new Set(MODELS.map((m) => m.provider))].sort();
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div>
-      <Label>{label}</Label>
+    <label className="block">
+      <span className="mb-1.5 block text-xs font-medium text-muted">{label}</span>
       {children}
-    </div>
+    </label>
   );
 }
 
@@ -42,9 +42,9 @@ function LineEditor({
   const providerModels = MODELS.filter((m) => m.provider === line.provider);
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+    <div className="rounded-xl border border-line bg-canvas p-5">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Sparkles className="h-4 w-4 text-brand-400" /> Workload line {index + 1}
         </h3>
         {canRemove && (
