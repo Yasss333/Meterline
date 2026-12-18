@@ -29,3 +29,7 @@ Run `npm install`, then `npm run build -w shared` and `npm test` from the root. 
 - save a report and fetch its public version without lead details.
 
 The report route test checks that public retrieval excludes lead details. Live database and Gmail delivery still require deployment verification.
+
+### Client theme
+
+- `client/test/theme.test.mjs`: tests first-visit system preference, remembered theme overriding the OS, unavailable storage, and text/control color contrast in both palettes. Run `node --test client/test/theme.test.mjs` (also in CI). These are token-level checks, not a full rendered accessibility audit.

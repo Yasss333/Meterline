@@ -82,7 +82,7 @@ export default function Wizard() {
         <IntakeBox onParsed={handleParsed} />
 
         {intakeNote && (
-          <div className="flex items-start gap-2 rounded-lg border border-line bg-white px-4 py-3 text-sm text-ink">
+          <div className="flex items-start gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
             <span>{intakeNote}</span>
           </div>

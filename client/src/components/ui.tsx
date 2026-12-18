@@ -12,10 +12,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-ink text-white hover:bg-brand-600",
-        outline: "border border-line bg-transparent hover:bg-canvas",
+        default: "bg-action text-action-text hover:bg-action-hover",
+        outline: "border border-control bg-transparent hover:bg-canvas",
         ghost: "hover:bg-canvas",
-        success: "bg-positive text-white hover:bg-ink",
+        success: "bg-positive text-positive-on hover:bg-action hover:text-action-text",
       },
       size: {
         default: "h-10 px-4",
@@ -41,7 +41,7 @@ Button.displayName = "Button";
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-xl border border-line bg-white p-5 sm:p-6", className)}
+      className={cn("rounded-xl border border-line bg-surface p-5 sm:p-6", className)}
       {...props}
     />
   );
@@ -51,7 +51,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        "h-10 w-full rounded-lg border border-line bg-paper px-3 text-sm text-ink placeholder:text-muted focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500",
+        "h-10 w-full rounded-lg border border-control bg-paper px-3 text-sm text-ink placeholder:text-muted focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500",
         className,
       )}
       {...props}
@@ -63,7 +63,7 @@ export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<H
   return (
     <textarea
       className={cn(
-        "w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500",
+        "w-full rounded-lg border border-control bg-paper px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500",
         className,
       )}
       {...props}
@@ -75,7 +75,7 @@ export function Select({ className, children, ...props }: React.SelectHTMLAttrib
   return (
     <select
       className={cn(
-        "h-10 w-full rounded-lg border border-line bg-paper px-3 text-sm text-ink focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500",
+        "h-10 w-full rounded-lg border border-control bg-paper px-3 text-sm text-ink focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500",
         className,
       )}
       {...props}

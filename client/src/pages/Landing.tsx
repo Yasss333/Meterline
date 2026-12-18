@@ -1,3 +1,4 @@
+import ThemeToggle from "../components/ThemeToggle";
 import { ArrowDown, ArrowRight, Check, SlidersHorizontal, Sparkles, Layers, Route, Share2, Clock3 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -18,7 +19,7 @@ export default function Landing() {
       <header className="cal-nav cal-container">
         <Link className="cal-logo" to="/" aria-label="Calibarate home"><SlidersHorizontal aria-hidden="true" /> calibarate</Link>
         <nav aria-label="Main navigation"><a href="#features">The toolkit</a><a href="#how-it-works">How it works</a><a href="#questions">FAQs</a></nav>
-        <Link className="cal-button cal-nav-cta" to="/calculator">Try it free <ArrowRight size={16} /></Link>
+        <div className="cal-nav-actions"><ThemeToggle /><Link className="cal-button cal-nav-cta" to="/calculator">Try it free <ArrowRight size={16} /></Link></div>
       </header>
       <main id="main">
         <section className="cal-hero cal-container">
