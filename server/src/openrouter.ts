@@ -38,7 +38,7 @@ export function buildIntakeUserPrompt(text: string): string {
   return `Describe the workload to parse:\n"""\n${text}\n"""`;
 }
 
-const OPENROUTER_MODEL = "openrouter/free";
+const INTAKE_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "openrouter/free"] as const;
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const ZERO_PRICE = { prompt: 0, completion: 0, request: 0 };
 
@@ -54,8 +54,8 @@ export class OpenRouterIntakeClient {
       return manualFallback("AI intake is not configured. You can enter your workload manually.");
     }
 
-    const deadline = AbortSignal.timeout(28_000);
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const deadline = AbortSignal.timeout(36_000);
+    for (const [attempt, model] of INTAKE_MODELS.entries()) {
       try {
         const response = await fetch(OPENROUTER_URL, {
           method: "POST",
@@ -63,11 +63,10 @@ export class OpenRouterIntakeClient {
             Authorization: `Bearer ${this.apiKey}`,
             "Content-Type": "application/json",
           },
-          signal: AbortSignal.any([deadline, AbortSignal.timeout(14_000)]),
+          signal: AbortSignal.any([deadline, AbortSignal.timeout(18_000)]),
           body: JSON.stringify({
-            model: OPENROUTER_MODEL,
+            model,
             max_tokens: 2000,
-            reasoning: { effort: "low" },
             response_format: { type: "json_object" },
             // Fail closed if a provider charges for tokens or the request.
             provider: { require_parameters: true, max_price: ZERO_PRICE },
@@ -83,7 +82,7 @@ export class OpenRouterIntakeClient {
         }
         if (!response.ok) {
           console.warn("OpenRouter intake request rejected", { status: response.status, attempt: attempt + 1 });
-          if (attempt === 0 && response.status >= 500) continue;
+          if (attempt === 0 && (response.status === 404 || response.status >= 500)) continue;
           return manualFallback("AI intake is temporarily unavailable. You can enter your workload manually.");
         }
 

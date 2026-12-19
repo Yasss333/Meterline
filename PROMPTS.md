@@ -1,6 +1,6 @@
 # Prompts
 
-Intake uses OpenRouter’s free model router. Requests have a 28-second overall deadline and require zero-priced input, output, and per-request fees. Rate limits, unavailable providers, and invalid JSON fall back to manual entry.
+Intake uses OpenRouter’s free Nemotron model with free-router fallback. Requests have a 36-second overall deadline and require zero-priced input, output, and per-request fees. Rate limits, unavailable providers, and invalid JSON fall back to manual entry.
 
 ## System prompt
 

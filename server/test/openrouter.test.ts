@@ -25,7 +25,7 @@ test("sends a bounded free-model request and returns validated workload lines", 
   const [url, request] = fetchMock.mock.calls[0]!;
   expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");
   expect(JSON.parse(String(request?.body))).toMatchObject({
-    model: "openrouter/free",
+    model: "nvidia/nemotron-3.5-super-vl:free",
     max_tokens: 2000,
     provider: { max_price: { prompt: 0, completion: 0, request: 0 } },
   });
