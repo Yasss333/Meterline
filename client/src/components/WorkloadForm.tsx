@@ -99,17 +99,17 @@ function LineEditor({
         <Field label="Avg input tokens / request" inferred={note("avgInputTokens")}>
           <Input
             type="number"
-            min={1}
+            min={0}
             value={line.avgInputTokens}
-            onChange={(e) => set("avgInputTokens", Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+            onChange={(e) => set("avgInputTokens", Math.max(0, Math.floor(Number(e.target.value) || 0)))}
           />
         </Field>
         <Field label="Avg output tokens / request" inferred={note("avgOutputTokens")}>
           <Input
             type="number"
-            min={1}
+            min={0}
             value={line.avgOutputTokens}
-            onChange={(e) => set("avgOutputTokens", Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+            onChange={(e) => set("avgOutputTokens", Math.max(0, Math.floor(Number(e.target.value) || 0)))}
           />
         </Field>
         <Field label="Quality requirement" inferred={note("qualityRequirement")}>

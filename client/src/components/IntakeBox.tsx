@@ -89,8 +89,8 @@ export function IntakeBox({ onParsed, onImported, onLoading, onManual, disabled 
           const selected = e.currentTarget.files?.[0];
           e.currentTarget.value = "";
           if (!selected) return;
-          if (!selected.name.toLowerCase().endsWith(".csv") || selected.size > 256_000) {
-            setError("Choose a CSV file under 256 KB.");
+          if (!selected.name.toLowerCase().endsWith(".csv") || selected.size > 5_000_000) {
+            setError("Choose a CSV file up to 5 MB.");
             return;
           }
           setFile(selected);

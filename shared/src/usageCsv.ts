@@ -7,6 +7,7 @@ function rowsFromCsv(text: string): string[][] {
   let row: string[] = [];
   let cell = "";
   let quoted = false;
+  let closed = false;
   for (let index = 0; index < text.length; index++) {
     const char = text[index];
     if (char === '"') {
@@ -14,17 +15,22 @@ function rowsFromCsv(text: string): string[][] {
         cell += '"';
         index++;
       } else {
+        if (!quoted && (closed || cell.length > 0)) throw new Error("Invalid CSV quotation marks.");
         quoted = !quoted;
+        closed = !quoted;
       }
     } else if (!quoted && (char === "," || char === "\n" || char === "\r")) {
       row.push(cell.trim());
       cell = "";
+      closed = false;
       if (char !== ",") {
         if (char === "\r" && text[index + 1] === "\n") index++;
         if (row.some(Boolean)) rows.push(row);
+        if (rows.length > 200001) throw new Error("CSV exceeds 200,000 usage rows.");
         row = [];
       }
     } else {
+      if (closed) throw new Error("Unexpected character after quoted CSV field.");
       cell += char;
     }
   }
@@ -35,6 +41,7 @@ function rowsFromCsv(text: string): string[][] {
 }
 
 export function importUsageCsv(csv: string): Workload {
+  if (csv.length > 5_000_000 || new TextEncoder().encode(csv).length > 5_000_000) throw new Error("CSV exceeds 5 MB.");
   const [headers, ...rows] = rowsFromCsv(csv.replace(/^\uFEFF/, ""));
   if (!headers || !rows.length) throw new Error("The CSV has no usage rows.");
   const keys = headers.map((key) => key.toLowerCase().replace(/[ -]+/g, "_"));
@@ -48,6 +55,7 @@ export function importUsageCsv(csv: string): Workload {
 
   const aggregates = new Map<string, { requests: number; input: number; output: number }>();
   for (const [offset, row] of rows.entries()) {
+    if (row.length !== headers.length) throw new Error(`Row ${offset + 2} has the wrong number of columns.`);
     const name = row[modelColumn];
     const model = MODELS.find((entry) => entry.id === name || entry.apiModelId === name);
     if (!model) throw new Error(`Row ${offset + 2} has a model outside the calculator catalog.`);
@@ -60,15 +68,18 @@ export function importUsageCsv(csv: string): Workload {
     }
     const [requests = 0, input = 0, output = 0] = values;
     const total = aggregates.get(model.id) ?? { requests: 0, input: 0, output: 0 };
-    aggregates.set(model.id, { requests: total.requests + requests, input: total.input + input, output: total.output + output });
+    if (requests === 0 && (input > 0 || output > 0)) throw new Error(`Row ${offset + 2} has tokens but no requests.`);
+    const next = { requests: total.requests + requests, input: total.input + input, output: total.output + output };
+    if (!Object.values(next).every(Number.isSafeInteger)) throw new Error("CSV aggregate exceeds safe integer limits.");
+    aggregates.set(model.id, next);
   }
 
   const lines = [...aggregates].filter(([, totals]) => totals.requests > 0).map(([id, totals], index) => {
     const model = MODELS.find((entry) => entry.id === id)!;
     return {
       id: `import-${index + 1}`, model: id, provider: model.provider, requestsPerMonth: totals.requests,
-      avgInputTokens: Math.max(1, Math.round(totals.input / totals.requests)),
-      avgOutputTokens: Math.max(1, Math.round(totals.output / totals.requests)),
+      avgInputTokens: Math.round(totals.input / totals.requests),
+      avgOutputTokens: Math.round(totals.output / totals.requests),
       taskType: "chat" as const, qualityRequirement: "good_enough" as const,
       cacheablePrefixShare: 0, batchableShare: 0,
     };
