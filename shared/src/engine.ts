@@ -135,7 +135,7 @@ function cheapestEffective(qualifying: ModelSpec[], line: WorkloadLine): ModelSp
 
 /** Cheapest tier-1 model for this task type — the routing target for "easy" traffic. */
 function economyModel(line: WorkloadLine): ModelSpec | undefined {
-  return MODELS.filter((m) => tierForTask(m, line.taskType) === 1).sort(
+  return MODELS.filter((m) => !m.preview && tierForTask(m, line.taskType) >= requiredTier(line.qualityRequirement) && tierForTask(m, line.taskType) === 1).sort(
     (a, b) => effectiveCost(a, line) - effectiveCost(b, line),
   )[0];
 }
@@ -188,7 +188,7 @@ function recommendationReason(
 export function computeLineResult(line: WorkloadLine): LineResult {
   const current = getModel(line.model);
 
-  const qualifying = MODELS.filter((m) => qualifies(m, line));
+  const qualifying = MODELS.filter((m) => !m.preview && qualifies(m, line));
   const stage0 = current ? plainCost(current, line) : 0;
   const affordable = current ? qualifying.filter((model) => plainCost(model, line) <= stage0) : qualifying;
 
@@ -235,7 +235,7 @@ export function computeLineResult(line: WorkloadLine): LineResult {
     .slice(0, 3)
     .map((m) => toOption(m, line));
   if (ranked.length < 3) {
-    const extras = MODELS.filter((m) => !qualifying.includes(m))
+    const extras = MODELS.filter((m) => !m.preview && !qualifying.includes(m))
       .sort((a, b) => effectiveCost(a, line) - effectiveCost(b, line))
       .slice(0, 3 - ranked.length)
       .map((m) => toOption(m, line));
@@ -255,9 +255,9 @@ export function computeLineResult(line: WorkloadLine): LineResult {
       model: recommendedModel.id,
       label: recommendedModel.label,
       tier: tierForTask(recommendedModel, line.taskType),
-      reason: retainingBelowTarget
+      reason: (retainingBelowTarget
         ? "No cheaper model meets this quality target. These estimates keep the current model, which is below the requested tier."
-        : recommendationReason(line, current, recommendedModel),
+        : recommendationReason(line, current, recommendedModel)) + " Quality tiers are provisional estimates, not validated equivalence. Evaluate on representative tasks before switching. See MODEL_TIERS.md and PRICING_SOURCES.md.",
     },
     optimizedMonthlyCost: optimized,
     savingsMonthly,
@@ -314,16 +314,16 @@ export function computeReport(workload: Workload): CostReport {
   } else if (totals.savingsMonthly > 1000) {
     verdict = {
       kind: "high_savings",
-      headline: `$${Math.round(totals.savingsMonthly).toLocaleString()}/mo in reachable savings`,
+      headline: `$${Math.round(totals.savingsMonthly).toLocaleString()}/mo in estimated savings`,
       detail:
-        "At this scale, Meterline's committed-use capacity and routing gateway can capture savings beyond what self-serve changes reach. Worth a conversation.",
+        "At this scale, Meterline's committed-use capacity and routing gateway may capture additional savings, subject to contract terms and workload validation. Worth a conversation.",
     };
   } else if (totals.savingsMonthly > 50) {
     verdict = {
       kind: "moderate",
-      headline: `$${Math.round(totals.savingsMonthly).toLocaleString()}/mo in reachable savings`,
+      headline: `$${Math.round(totals.savingsMonthly).toLocaleString()}/mo in estimated savings`,
       detail:
-        "Real savings here. Start with the model swaps, then turn on caching and batch for the eligible share of traffic.",
+        "Estimated opportunity. Validate model quality before switching and confirm caching and batch eligibility.",
     };
   } else {
     verdict = {
