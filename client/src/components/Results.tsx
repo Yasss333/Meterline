@@ -33,7 +33,7 @@ import {
 } from "@meterline/shared";
 import { saveReport, type SaveReportResponse } from "../lib/api";
 import { SpotCheck } from "./SpotCheck";
-import { Badge, Button, Card, Input, Label, Select } from "./ui";
+import { Button, Card, Input, Label, Select } from "./ui";
 
 const fmt = (n: number) =>
   n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${Math.round(n).toLocaleString()}`;
