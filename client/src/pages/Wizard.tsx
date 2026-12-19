@@ -1,12 +1,14 @@
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Calculator, Info, RotateCcw } from "lucide-react";
 import { type IntakeResult } from "@meterline/shared";
 import { calculate } from "../lib/api";
 import { newLine, useWizardState } from "../lib/store";
 import { IntakeBox } from "../components/IntakeBox";
 import { WorkloadForm } from "../components/WorkloadForm";
-import { Results } from "../components/Results";
+
 import { Badge, Button, Card } from "../components/ui";
+
+const Results = lazy(() => import("../components/Results").then(({ Results }) => ({ default: Results })));
 
 type Step = "input" | "results";
 
@@ -81,7 +83,7 @@ export default function Wizard() {
           </Button>
         </div>
         {state.example && <div role="status" className="mb-5 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-muted"><strong className="text-ink">Illustrative sample report.</strong> Edit the workload to use your own figures before saving or sharing.</div>}
-        <Results report={state.results} workload={state.workload} readOnly={state.example} celebrateSavings={celebrateSavings} />
+        <Suspense fallback={<p role="status">Loading report…</p>}><Results report={state.results} workload={state.workload} readOnly={state.example} celebrateSavings={celebrateSavings} /></Suspense>
       </div>
     );
   }
@@ -119,7 +121,7 @@ export default function Wizard() {
         }} />
 
         {intakeNote && (
-          <div role="status" className="flex items-start gap-2 rounded-lg border border-line bg-white px-4 py-3 text-sm text-ink">
+          <div role="status" className="flex items-start gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
             <span>{intakeNote}</span>
           </div>

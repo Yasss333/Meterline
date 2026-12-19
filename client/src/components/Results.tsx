@@ -1,15 +1,5 @@
 import { useMemo, useState } from "react";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
   ArrowRight,
   BadgeCheck,
   CalendarClock,
@@ -42,10 +32,10 @@ const fmt = (n: number) =>
 const exactUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const LEVER_META: { key: keyof CostReport["leverTotals"]; label: string; icon: LucideIcon; color: string }[] = [
-  { key: "downgrade", label: "Model downgrade", icon: TrendingDown, color: "#2366b9" },
-  { key: "caching", label: "Prompt caching", icon: Zap, color: "#103b46" },
-  { key: "batch", label: "Batch API", icon: CalendarClock, color: "#ff3c64" },
-  { key: "routing", label: "Smart routing", icon: Route, color: "#39866b" },
+  { key: "downgrade", label: "Model downgrade", icon: TrendingDown, color: "var(--color-brand-500)" },
+  { key: "caching", label: "Prompt caching", icon: Zap, color: "var(--color-ink)" },
+  { key: "batch", label: "Batch API", icon: CalendarClock, color: "var(--cal-coral)" },
+  { key: "routing", label: "Smart routing", icon: Route, color: "var(--cal-chart-green)" },
 ];
 
 export function Results({ report, workload, readOnly = false, celebrateSavings = false }: { report: CostReport; workload: Workload; readOnly?: boolean; celebrateSavings?: boolean }) {
@@ -219,24 +209,22 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
       {chartData.length > 0 && (
         <Card>
           <h3 className="mb-4 text-sm font-semibold text-ink">Where the savings come from</h3>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} layout="vertical" margin={{ left: 24, right: 24 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#dce0d6" horizontal={false} />
-                <XAxis type="number" tickFormatter={(v) => exactUsd.format(Number(v))} stroke="#5e6b6b" fontSize={12} />
-                <YAxis type="category" dataKey="name" width={150} stroke="#5e6b6b" fontSize={12} />
-                <Tooltip
-                  formatter={(v) => [`${exactUsd.format(Number(v))}/mo`, "Savings"]}
-                  contentStyle={{ background: "#ffffff", border: "1px solid #dce0d6", borderRadius: 8, color: "#103b46" }}
-                />
-                <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                  {chartData.map((d) => (
-                    <Cell key={d.name} fill={d.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <ul className="space-y-4">
+            {chartData.map(({ name, value, color }) => (
+              <li key={name}>
+                <div className="mb-1 flex justify-between gap-3 text-sm">
+                  <span>{name}</span>
+                  <strong>{exactUsd.format(value)}/mo</strong>
+                </div>
+                <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-canvas">
+                  <div className="h-full rounded-full" style={{
+                    width: `${100 * value / Math.max(...chartData.map((item) => item.value))}%`,
+                    backgroundColor: color,
+                  }} />
+                </div>
+              </li>
+            ))}
+          </ul>
           <p className="mt-2 text-xs text-muted">
             Levers apply in order — downgrade → caching → batch → routing — so no saving is counted twice. Routing adds no savings if the cheapest qualifying model is already selected.
           </p>

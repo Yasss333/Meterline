@@ -12,10 +12,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-ink text-white hover:bg-brand-600",
+        default: "bg-action text-on-action hover:bg-action-hover",
         outline: "border border-line bg-transparent hover:bg-canvas",
         ghost: "hover:bg-canvas",
-        success: "bg-positive text-white hover:bg-ink",
+        success: "bg-success-action text-on-action hover:bg-action-hover",
       },
       size: {
         default: "h-10 px-4",
@@ -41,7 +41,7 @@ Button.displayName = "Button";
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-xl border border-line bg-white p-5 sm:p-6", className)}
+      className={cn("rounded-xl border border-line bg-surface p-5 sm:p-6", className)}
       {...props}
     />
   );

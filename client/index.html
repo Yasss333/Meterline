@@ -6,9 +6,20 @@
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-      window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+      // Keep measurement out of the initial render. Start analytics when a visitor engages.
+      (() => {
+        const events = ["pointerdown", "keydown", "scroll"];
+        function startAnalytics() {
+          for (const event of events) window.removeEventListener(event, startAnalytics);
+          window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+          const tag = document.createElement("script");
+          tag.async = true;
+          tag.src = "https://www.googletagmanager.com/gtm.js?id=GTM-NJ6Q6Z4H";
+          document.head.appendChild(tag);
+        }
+        for (const event of events) window.addEventListener(event, startAnalytics, { passive: true });
+      })();
     </script>
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NJ6Q6Z4H"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

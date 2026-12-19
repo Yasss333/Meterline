@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowRight, Check, SlidersHorizontal, Sparkles, Layers, Route, Share2, Clock3 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ThemeToggle, type ThemeToggleProps } from "../components/ThemeToggle";
 
 const features = [
   { icon: SlidersHorizontal, title: "A better model for the job.", text: "Compare three alternatives for each workload, with task-specific quality tiers and clear trade-offs." },
@@ -10,7 +11,7 @@ const features = [
   { icon: Share2, title: "Give the numbers a voice.", text: "Turn your analysis into a shareable report. Save it with your email after you see the results." },
 ];
 
-export default function Landing() {
+export default function Landing(theme: ThemeToggleProps) {
   return (
     <div className="calibarate">
       <a className="cal-skip" href="#main">Skip to content</a>
@@ -18,7 +19,10 @@ export default function Landing() {
       <header className="cal-nav cal-container">
         <Link className="cal-logo" to="/" aria-label="Calibarate, a product by Meterline — home"><SlidersHorizontal aria-hidden="true" /><span className="cal-brand-lockup">calibarate<small>by Meterline</small></span></Link>
         <nav aria-label="Main navigation"><a href="#features">The toolkit</a><a href="#how-it-works">How it works</a><a href="#questions">FAQs</a></nav>
-        <Link className="cal-button cal-nav-cta" to="/calculator">Try it free <ArrowRight size={16} /></Link>
+        <div className="cal-nav-actions">
+          <ThemeToggle {...theme} />
+          <Link className="cal-button cal-nav-cta" to="/calculator">Try it free <ArrowRight size={16} /></Link>
+        </div>
       </header>
       <main id="main">
         <section className="cal-hero cal-container">

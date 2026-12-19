@@ -29,3 +29,76 @@
 .cal-brand-lockup small{display:block;font-size:14px;font-weight:400;letter-spacing:0;color:var(--cal-muted);line-height:1.2}
 @media(max-width:700px){.cal-nav .cal-logo{font-size:24px;gap:8px}.cal-nav .cal-logo>svg{width:25px;height:25px}.cal-brand-lockup small{font-size:13px}}
 @media(max-width:360px){.cal-nav .cal-logo{font-size:22px;gap:6px}.cal-nav .cal-logo>svg{width:23px;height:23px}.cal-brand-lockup small{font-size:12px}.cal-nav-cta{padding-inline:12px}}
+
+.calibarate {
+  --cal-chart-green: #39866b;
+  --cal-chart-gold: #b57c25;
+}
+
+.cal-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cal-theme-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--cal-line);
+  color: var(--cal-ink);
+  background: var(--color-surface);
+  transition: background-color .2s, border-color .2s;
+}
+
+.cal-theme-toggle:hover {
+  background: var(--color-canvas);
+  border-color: var(--cal-blue);
+}
+
+.cal-theme-toggle:focus-visible {
+  outline: 2px solid var(--cal-blue);
+  outline-offset: 3px;
+}
+
+[data-theme="dark"] .calibarate {
+  --cal-cream: var(--color-paper);
+  --cal-ink: var(--color-ink);
+  --cal-muted: var(--color-muted);
+  --cal-line: var(--color-line);
+  --cal-blue: #8ec5ff;
+  --cal-coral: #ff8ea7;
+  --cal-chart-green: #77c8a1;
+  --cal-chart-gold: #efc47a;
+}
+
+[data-theme="dark"] .cal-announcement { background: #234757; }
+[data-theme="dark"] .cal-announcement > span { background: #afd8ee; color: #143646; }
+[data-theme="dark"] .cal-button { background: var(--color-action); color: var(--color-on-action); }
+[data-theme="dark"] .cal-button:hover { background: var(--color-action-hover); }
+[data-theme="dark"] .cal-preview {
+  background: linear-gradient(145deg, #1d343d, var(--color-surface));
+  box-shadow: 12px 14px 0 #11262e;
+}
+[data-theme="dark"] .cal-bar-current { background: #455f6c; }
+[data-theme="dark"] .cal-preview-bottom strong { background: #233f37; color: #9ce5bb; }
+[data-theme="dark"] .cal-preview-sticker,
+[data-theme="dark"] .cal-preview-sticker em { color: #411d2b; }
+[data-theme="dark"] .cal-process { background: #152d36; color: var(--cal-ink); }
+[data-theme="dark"] .cal-final { background: var(--color-canvas); }
+[data-theme="dark"] .cal-skip { background: var(--color-surface); }
+[data-theme="dark"] .cal-app :is(input, select, textarea) { color-scheme: dark; }
+
+@media (max-width: 480px) {
+  .cal-nav-actions { gap: 8px; }
+  .cal-nav-cta svg { display: none; }
+  .cal-app .cal-nav-actions .cal-text-link span { display: none; }
+  .cal-app .cal-nav-actions .cal-text-link {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+}
