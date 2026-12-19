@@ -22,6 +22,18 @@ Measured on the live site on December 19, 2026 with Lighthouse 13.9.1, default s
 | Workload calculator | 78 → 91 | 98 | 100 | 100 | [Before](docs/lighthouse/calculator.html) · [After](docs/lighthouse/calculator-optimized.html) |
 | Public sample report | 99 → 97 | 100 | 96 | 100 | [Before](docs/lighthouse/report.html) · [After](docs/lighthouse/report-optimized.html) |
 
+#### Landing page
+
+[![Mobile Lighthouse landing page scorecard: Performance 89, Accessibility 95, Best Practices 100, SEO 100](docs/lighthouse/landing-optimized.png)](docs/lighthouse/landing-optimized.html)
+
+#### Workload calculator
+
+[![Mobile Lighthouse calculator scorecard: Performance 91, Accessibility 98, Best Practices 100, SEO 100](docs/lighthouse/calculator-optimized.png)](docs/lighthouse/calculator-optimized.html)
+
+#### Public report
+
+[![Mobile Lighthouse public report scorecard: Performance 97, Accessibility 100, Best Practices 96, SEO 100](docs/lighthouse/report-optimized.png)](docs/lighthouse/report-optimized.html)
+
 The frontend loads each route on demand and defers results code until calculation. The results breakdown uses lightweight bars with visible amounts, and analytics starts on first interaction. Landing-page Total Blocking Time fell from 1,170 ms to 390 ms and calculator blocking fell from 1,030 ms to 360 ms. These are lab measurements and can vary between runs.
 
 ## Quick start
