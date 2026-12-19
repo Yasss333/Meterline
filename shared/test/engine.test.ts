@@ -122,8 +122,8 @@ describe("computeLineResult", () => {
         const { committedCapacity, ...selfServe } = r.leverSavings;
         expect(Object.values(selfServe).reduce((sum, value) => sum + value, 0)).toBeCloseTo(r.savingsMonthly, 6);
         expect(r.optimizedMonthlyCost + r.savingsMonthly).toBeCloseTo(r.currentMonthlyCost, 6);
-        expect(committedCapacity).toBeCloseTo(r.optimizedMonthlyCost * COMMITTED_CAPACITY_DISCOUNT, 6);
-        expect(r.savingsMonthly + committedCapacity).toBeLessThanOrEqual(r.currentMonthlyCost + 1e-6);
+        expect(committedCapacity).toBeCloseTo(r.currentMonthlyCost * COMMITTED_CAPACITY_DISCOUNT, 6);
+        expect(r.currentMonthlyCost - committedCapacity).toBeCloseTo(r.currentMonthlyCost * 0.8, 6);
         expect(r.leverSavings.routing).toBeCloseTo(0, 6); // cheapest qualifying model already selected; never relax the quality bar
       }
     }
@@ -148,11 +148,11 @@ describe("computeLineResult", () => {
     expect(r.topOptions[0]!.meetsRequirement).toBe(true);
   });
 
-  it("committed capacity is exactly 20% of pre-commit spend", () => {
+  it("committed capacity is exactly 20% of current list-price spend", () => {
     const r = computeLineResult(baseLine);
-    const preCommit = r.optimizedMonthlyCost;
+    const listPrice = r.currentMonthlyCost;
     expect(r.leverSavings.committedCapacity).toBeCloseTo(
-      preCommit * COMMITTED_CAPACITY_DISCOUNT,
+      listPrice * COMMITTED_CAPACITY_DISCOUNT,
       4,
     );
   });
@@ -202,13 +202,18 @@ describe("computeReport", () => {
 describe("historic report compatibility", () => {
   it("separates old committed savings without repricing and is idempotent", () => {
     const current = computeReport({ lines: [baseLine] });
-    const old = { ...current, savingsBasis: undefined, lines: current.lines.map(line => ({...line,
-      optimizedMonthlyCost: line.optimizedMonthlyCost - line.leverSavings.committedCapacity,
-      savingsMonthly: line.savingsMonthly + line.leverSavings.committedCapacity})),
-      totals: {...current.totals, optimizedMonthly: current.totals.optimizedMonthly - current.leverTotals.committedCapacity,
-      savingsMonthly: current.totals.savingsMonthly + current.leverTotals.committedCapacity} };
+    const oldDiscount = current.totals.optimizedMonthly * COMMITTED_CAPACITY_DISCOUNT;
+    const old = { ...current, savingsBasis: undefined, lines: current.lines.map(line => ({
+      ...line,
+      leverSavings: { ...line.leverSavings, committedCapacity: oldDiscount },
+      optimizedMonthlyCost: line.optimizedMonthlyCost - oldDiscount,
+      savingsMonthly: line.savingsMonthly + oldDiscount,
+    })),
+      totals: { ...current.totals, optimizedMonthly: current.totals.optimizedMonthly - oldDiscount,
+        savingsMonthly: current.totals.savingsMonthly + oldDiscount } };
     const result = separateLegacyReport(old);
     expect(result.totals.savingsMonthly).toBeCloseTo(current.totals.savingsMonthly, 6);
+    expect(result.leverTotals.committedCapacity).toBeCloseTo(current.totals.currentMonthly * COMMITTED_CAPACITY_DISCOUNT, 6);
     expect(result.generatedAt).toBe(current.generatedAt);
     expect(result.legacyAdjusted).toBe(true);
     expect(separateLegacyReport(result)).toBe(result);

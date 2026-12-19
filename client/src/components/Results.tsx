@@ -127,16 +127,23 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
         </Card>
       </div>
 
-      {highSavings && !readOnly && !saved && (
-        <Card className="border-brand-500/40 bg-brand-600/10">
-          <h2 className="text-lg font-semibold text-ink">Want to talk through your AI costs with Meterline?</h2>
-          <p className="mt-1 text-sm text-muted">We can review your workload with you and look for savings that fit your quality and latency needs.</p>
-          <Button type="button" className="mt-4" onClick={() => {
-            setRequestCall(true);
-            emailField.current?.focus();
-          }}>Request a call <ArrowRight className="h-4 w-4" /></Button>
-        </Card>
-      )}
+      <Card className={highSavings ? "border-brand-500/40 bg-brand-600/10" : undefined}>
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-ink"><Layers className="h-4 w-4" /> Optional Meterline offer estimate</h2>
+        <p className="mt-2 text-sm text-muted">Assumes a 20% committed-capacity discount on the list price of your current workload. This estimate is subject to contract terms and is separate from self-serve savings.</p>
+        <dl className="mt-3 grid grid-cols-2 gap-4">
+          <div><dt className="text-xs text-muted">Estimated discount</dt><dd className="text-lg font-semibold text-positive">{exactUsd.format(report.leverTotals.committedCapacity)}/mo</dd></div>
+          <div><dt className="text-xs text-muted">Estimated Meterline price</dt><dd className="text-lg font-semibold text-ink">{exactUsd.format(report.totals.currentMonthly - report.leverTotals.committedCapacity)}/mo</dd></div>
+        </dl>
+        {highSavings && !readOnly && !saved && (
+          <>
+            <p className="mt-3 text-sm text-muted">Want to talk it through? Leave your email so Meterline can review the workload with you and discuss pricing.</p>
+            <Button type="button" className="mt-4" onClick={() => {
+              setRequestCall(true);
+              emailField.current?.focus();
+            }}>Request a call <ArrowRight className="h-4 w-4" /></Button>
+          </>
+        )}
+      </Card>
       <p className="text-lg text-ink">{report.verdict.headline}</p>
       <p className="-mt-4 text-sm text-muted">{report.verdict.detail}</p>
 
@@ -246,15 +253,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
         </Card>
       )}
 
-      <Card>
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-ink"><Layers className="h-4 w-4" /> Optional Meterline committed capacity</h3>
-        <p className="mt-2 text-sm text-muted">Hypothetical 20% off the remaining self-serve spend, subject to contract terms. Not included in the savings above.</p>
-        <div className="mt-3 grid grid-cols-2 gap-4">
-          <div><p className="text-xs text-muted">Additional potential savings</p><strong className="text-lg text-positive">{fmt(report.leverTotals.committedCapacity)}/mo</strong></div>
-          <div><p className="text-xs text-muted">Spend with assumed commitment</p><strong className="text-lg text-ink">{fmt(report.totals.optimizedMonthly - report.leverTotals.committedCapacity)}/mo</strong></div>
-        </div>
-      </Card>
-      {report.legacyAdjusted && <p className="text-xs text-muted">Historical report: the original committed discount is now shown separately; original model prices are unchanged.</p>}
+      {report.legacyAdjusted && <p className="text-xs text-muted">Historical report: the Meterline estimate uses the list prices stored with this report.</p>}
       {!highSavings && (
         <Card>
           <h3 className="text-sm font-semibold text-ink">Honest take</h3>

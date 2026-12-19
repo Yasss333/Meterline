@@ -81,7 +81,7 @@ Apply the database migration before accepting price-alert subscriptions or call 
 
 ## Calculation and analytics
 
-Headline savings are independent of Meterline. The assumed 20% committed-capacity discount applies to the remaining optimized spend and is shown separately. See [COST_ENGINE_AUDIT.md](COST_ENGINE_AUDIT.md).
+Headline savings are independent of Meterline. The assumed 20% committed-capacity discount applies to the list-price cost of the current workload. The reported offer estimate is 80% of that baseline and is shown as a standalone scenario. See [COST_ENGINE_AUDIT.md](COST_ENGINE_AUDIT.md).
 
 Google Tag Manager container `GTM-NJ6Q6Z4H` loads on the first pointer, keyboard, or scroll interaction. Visits with no interaction are excluded. Configure the GA4 Google tag with your `G-...` measurement ID inside GTM, publish the container, and verify page views in GA4 Realtime/DebugView. Do not add a duplicate direct GA4 tag. Avoid sending lead details, workload descriptions or report identifiers to analytics; configure URL redaction where needed. No measurement ID or GA4 delivery confirmation is stored here.
 

@@ -202,13 +202,13 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
     <tbody>${rows}</tbody>
   </table>
   </section>
-  ${r.totals.savingsMonthly > METERLINE_CALL_SAVINGS_THRESHOLD ? `<section class="card" aria-labelledby="meterline-call-heading">
-    <h2 id="meterline-call-heading">Want to talk through your AI costs with Meterline?</h2>
-    <p class="sub">We can review this workload with you and look for savings that fit your quality and latency needs.</p>
-    <a class="btn" href="${esc(`${config.publicBaseUrl}/r/${id}?talk=1`)}">Request a call</a>
-  </section>` : ""}
-  <p class="sub">Optional Meterline scenario: assumed 20% committed-capacity discount could save another ${fmtUsd(r.leverTotals.committedCapacity)}/mo, reducing spend to ${fmtUsd(r.totals.optimizedMonthly - r.leverTotals.committedCapacity)}/mo. Not included above; subject to contract terms.</p>
-  ${r.legacyAdjusted ? '<p class="sub">Historical report: commitment is now shown separately; original model prices are unchanged.</p>' : ""}
+  <section class="card" aria-labelledby="meterline-offer-heading">
+    <h2 id="meterline-offer-heading">Optional Meterline offer estimate</h2>
+    <p class="sub">A hypothetical 20% committed-capacity discount on the list price of this workload gives an estimated discount of <strong>${fmtUsd(r.leverTotals.committedCapacity)}/mo</strong> and an estimated Meterline price of <strong>${fmtUsd(r.totals.currentMonthly - r.leverTotals.committedCapacity)}/mo</strong>. This scenario is separate from self-serve savings and subject to contract terms.</p>
+    ${r.totals.savingsMonthly > METERLINE_CALL_SAVINGS_THRESHOLD ? `<p class="sub">Want to talk it through? Leave your email and ask Meterline to review your workload.</p>
+    <a class="btn" href="${esc(`${config.publicBaseUrl}/r/${id}?talk=1`)}">Request a call</a>` : ""}
+  </section>
+  ${r.legacyAdjusted ? '<p class="sub">Historical report: the Meterline estimate uses the list prices stored with this report.</p>' : ""}
   <a class="btn cta" href="${esc(config.publicBaseUrl)}">Analyze your own workload — free</a> <a class="btn cta" target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(`My estimated AI savings: ${savings}/month with Calibarate.`)}&amp;url=${encodeURIComponent(canonical)}">Share on X</a>
   <p class="foot">Public report — no personal data shown. Run your own analysis at ${esc(config.publicBaseUrl.replace(/^https?:\/\//, ""))}.</p>
 </main></body></html>`);

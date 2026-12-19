@@ -12,7 +12,7 @@ Run `npm install`, then `npm run build -w shared` and `npm test` from the root. 
 - reconciles the four self-serve levers and independent totals across every catalog model, task, quality choice and 0/50/100% shares; commitment remains separate.
 - respects the frontier quality bar — never recommends below tier 3.
 - returns top 3 options all from the qualifying pool first.
-- committed capacity is exactly 20% of self-serve optimized spend.
+- committed capacity is exactly 20% of list-price spend and is kept separate from self-serve savings.
 - zero-token workloads have no artificial costs; historical reports are adjusted without repricing and conversion is idempotent.
 - aggregates multiple lines without cross-line interference.
 - flags already-efficient workloads honestly.

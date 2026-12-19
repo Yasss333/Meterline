@@ -44,3 +44,9 @@ Hours below are approximate, based on my own record. Day 1 work is recorded retr
 
 **Tomorrow:** Complete the remaining assignment requirements, conduct customer conversations, verify pricing and benchmark data, test the entire deployed user journey, finalize documentation, and prepare screenshots and the demo video.
 
+## Day 5 — 2026-12-19
+**Hours worked:** 10
+**Shipped today:** I started around 8 a.m. and worked on the project through the day. I refined the cost engine, separated the Meterline offer from self-serve savings, and tested the calculator with a 720-row usage CSV and a large Claude support workload. I worked on the deployed AI intake and its fallback order, improved mobile Lighthouse scores, added audit screenshots to the README, and made it easier to request a Meterline call. I created and published the launch video on X and LinkedIn. I also messaged people who already use LLM APIs and am waiting for their replies.
+**Learned:** Testing with a larger usage file helped me check the full flow. It also made me think more carefully about how the report explains the difference between self-serve savings and the hypothetical Meterline offer.
+**Stuck on:** I spent most of my debugging time refining `engine.ts`, making intake reliable across LLM providers, and getting the changes working on Render and Vercel. It took several attempts to separate provider failures from schema validation errors.
+**Tomorrow:** Follow up on interview replies, gather feedback on the live calculator, and use it to decide what to improve before submission. Review the completed retrospective against the assignment.

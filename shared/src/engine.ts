@@ -226,8 +226,8 @@ export function computeLineResult(line: WorkloadLine): LineResult {
   const stage4 = Math.min(stage3, routedCost(pipelinePick, easy, line, easyShare));
   const routingSavings = Math.max(0, stage3 - stage4);
 
-  // Lever 5 — Meterline committed capacity: flat 20% off the optimized spend.
-  const committedSavings = stage4 * COMMITTED_CAPACITY_DISCOUNT;
+  // Separate Meterline scenario using the original list-price workload.
+  const committedSavings = stage0 * COMMITTED_CAPACITY_DISCOUNT;
   const optimized = stage4;
 
   // Top options: qualifying models by effective (cache+batch) cost.
@@ -292,10 +292,8 @@ export function computeReport(workload: Workload): CostReport {
       caching: acc.caching + l.leverSavings.caching,
       batch: acc.batch + l.leverSavings.batch,
       routing: acc.routing + l.leverSavings.routing,
-      committedCapacity:
-        acc.committedCapacity + l.leverSavings.committedCapacity,
     }),
-    { downgrade: 0, caching: 0, batch: 0, routing: 0, committedCapacity: 0 },
+    { downgrade: 0, caching: 0, batch: 0, routing: 0 },
   );
 
   const savingsPct =
@@ -308,7 +306,7 @@ export function computeReport(workload: Workload): CostReport {
     generatedAt: new Date().toISOString(),
     lines,
     totals: { ...totals, savingsAnnual: totals.savingsMonthly * 12, savingsPct },
-    leverTotals,
+    leverTotals: { ...leverTotals, committedCapacity: totals.currentMonthly * COMMITTED_CAPACITY_DISCOUNT },
     verdict: reportVerdict(workload.lines.some((l) => l.requestsPerMonth > 0), totals.savingsMonthly),
   };
 }
@@ -350,7 +348,19 @@ function reportVerdict(hasVolume: boolean, savingsMonthly: number): CostReport["
 
 /** Convert historical snapshots without repricing them against today's catalog. */
 export function separateLegacyReport(report: CostReport): CostReport {
-  if (report.savingsBasis === "self_serve") return report;
+  const commitment = report.totals.currentMonthly * COMMITTED_CAPACITY_DISCOUNT;
+  if (report.savingsBasis === "self_serve") {
+    if (report.leverTotals.committedCapacity === commitment && report.lines.every(
+      (line) => line.leverSavings.committedCapacity === line.currentMonthlyCost * COMMITTED_CAPACITY_DISCOUNT,
+    )) return report;
+    return {
+      ...report,
+      lines: report.lines.map((line) => ({ ...line, leverSavings: {
+        ...line.leverSavings, committedCapacity: line.currentMonthlyCost * COMMITTED_CAPACITY_DISCOUNT,
+      } })),
+      leverTotals: { ...report.leverTotals, committedCapacity: commitment },
+    };
+  }
   const lines = report.lines.map(line => {
     const optimizedMonthlyCost = line.optimizedMonthlyCost + line.leverSavings.committedCapacity;
     const savingsMonthly = Math.max(0, line.currentMonthlyCost - optimizedMonthlyCost);
@@ -360,8 +370,8 @@ export function separateLegacyReport(report: CostReport): CostReport {
   const optimizedMonthly = lines.reduce((sum, line) => sum + line.optimizedMonthlyCost, 0);
   const currentMonthly = report.totals.currentMonthly;
   const savingsMonthly = Math.max(0, currentMonthly - optimizedMonthly);
-  return { ...report, savingsBasis: "self_serve", legacyAdjusted: true, lines,
+  return separateLegacyReport({ ...report, savingsBasis: "self_serve", legacyAdjusted: true, lines,
     totals: { currentMonthly, optimizedMonthly, savingsMonthly, savingsAnnual: savingsMonthly * 12,
       savingsPct: currentMonthly > 0 ? 100 * savingsMonthly / currentMonthly : 0 },
-    verdict: reportVerdict(lines.some(line => line.line.requestsPerMonth > 0), savingsMonthly) };
+    verdict: reportVerdict(lines.some(line => line.line.requestsPerMonth > 0), savingsMonthly) });
 }
