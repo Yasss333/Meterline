@@ -17,7 +17,7 @@ export default function Landing(theme: ThemeToggleProps) {
       <a className="cal-skip" href="#main">Skip to content</a>
       <div className="cal-announcement"><span>MEET CALIBARATE</span> A little clarity for your LLM bill. <Link to="/calculator">Find your savings <ArrowRight size={15} /></Link></div>
       <header className="cal-nav cal-container">
-        <Link className="cal-logo" to="/" aria-label="Calibarate, a product by Meterline — home"><SlidersHorizontal aria-hidden="true" /><span className="cal-brand-lockup">calibarate<small>by Meterline</small></span></Link>
+        <Link className="cal-logo" to="/" aria-label="Calibarate, a product by Meterline — home"><SlidersHorizontal aria-hidden="true" /><span className="cal-brand-lockup">Calibarate<small>by Meterline</small></span></Link>
         <nav aria-label="Main navigation"><a href="#features">The toolkit</a><a href="#how-it-works">How it works</a><a href="#questions">FAQs</a></nav>
         <div className="cal-nav-actions">
           <ThemeToggle {...theme} />
@@ -61,7 +61,7 @@ export default function Landing(theme: ThemeToggleProps) {
         ].map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div></section>
         <section className="cal-final cal-container"><p className="cal-eyebrow">BUILD MORE. SECOND-GUESS LESS.</p><h2>Your next big idea<br />deserves <em>the budget.</em></h2><Link className="cal-button" to="/calculator">Check my LLM costs <ArrowRight size={19} /></Link><p>Free. No login. Just a clearer picture.</p></section>
       </main>
-      <footer className="cal-footer cal-container"><Link className="cal-logo" to="/"><SlidersHorizontal size={20} /> calibarate</Link><p>Clarity for every token.</p><a className="cal-text-link" href={`${import.meta.env.VITE_API_URL ?? ""}/embed`}>Embed calculator</a><a className="cal-text-link" href={`${import.meta.env.VITE_API_URL ?? ""}/launch`}>Launch announcement</a><span>A product by Meterline · Cost estimates, not guarantees.</span></footer>
+      <footer className="cal-footer cal-container"><Link className="cal-logo" to="/"><SlidersHorizontal size={20} /> Calibarate</Link><p>Clarity for every token.</p><a className="cal-text-link" href={`${import.meta.env.VITE_API_URL ?? ""}/embed`}>Embed calculator</a><a className="cal-text-link" href={`${import.meta.env.VITE_API_URL ?? ""}/launch`}>Launch announcement</a><span>A product by Meterline · Cost estimates, not guarantees.</span></footer>
     </div>
   );
 }
