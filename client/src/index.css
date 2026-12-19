@@ -38,7 +38,7 @@ button:not(:disabled), summary { cursor: pointer; }
   border-radius: 2px;
   background: var(--confetti-color);
   opacity: 0;
-  animation: cal-savings-pop 850ms cubic-bezier(.15,.7,.3,1) var(--confetti-delay, 0ms) both;
+  animation: cal-savings-pop 1600ms cubic-bezier(.15,.7,.3,1) var(--confetti-delay, 0ms) both;
 }
 .cal-savings-confetti > span:nth-child(1) { --confetti-x: -38px; --confetti-y: -26px; --confetti-spin: -100deg; --confetti-color: #ff3c64; }
 .cal-savings-confetti > span:nth-child(2) { --confetti-x: -17px; --confetti-y: -30px; --confetti-spin: 105deg; --confetti-color: #39866b; --confetti-delay: 30ms; }
@@ -52,7 +52,7 @@ button:not(:disabled), summary { cursor: pointer; }
 @keyframes cal-savings-pop {
   0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.25); }
   18% { opacity: .85; }
-  60% { opacity: .65; }
+  70% { opacity: .65; }
   100% { opacity: 0; transform: translate(var(--confetti-x), var(--confetti-y)) rotate(var(--confetti-spin)) scale(.7); }
 }
 @media (prefers-reduced-motion: reduce) {
