@@ -23,3 +23,24 @@ Hours below are approximate, based on my own record. Day 1 work is recorded retr
 **Shipped today:**
 
 **Learned:** I had my last exam today, so I only had about an hour for the project. I spent that time researching the economics of bringing the product to market and am still learning about it.
+
+## Day 4 — 2026-12-18
+
+**Hours worked:** 6
+
+**Shipped today:** Started working around 6:30 PM and continued past midnight. Completed a substantial portion of the project today, working on both the technical implementation and business strategy.
+
+- Integrated Neon PostgreSQL and added tests for report persistence and privacy.
+- Worked through Resend email delivery issues, added Gmail-based alternatives and improved email error handling.
+- Fixed public report URLs, Vercel routing and Open Graph preview assets.
+- Wrote and refined `GTM.md`, `METRICS.md` and `UNIT_ECONOMICS.md`, covering customer acquisition, conversion funnels, success metrics and revenue projections.
+- Worked on the remaining assignment documentation, including architecture, pricing sources, model quality tiers and prompt documentation.
+- Improved the deterministic cost engine's caching, batch pricing and long-context calculations.
+- Unified the application UI and implemented a contrasting dark mode, currently in a pull request.
+- Passed automated tests, lint, type checking and build checks for the dark-mode changes.
+
+**Learned:** Today helped me understand that building a working product involves much more than implementing its core functionality. Deployment, transactional email, database persistence, public sharing and business viability each introduce their own challenges. I also learned how important it is to keep GTM assumptions, acquisition costs and revenue projections consistent with one another.
+
+**Stuck on:** I spent considerable time troubleshooting Resend email delivery and sender configuration. I explored Gmail as an alternative and improved how the application handles delivery failures. Making report links publicly accessible was another major challenge, involving deployment routes, incorrect URLs and social preview assets. Some model pricing and benchmark data still require independent verification.
+
+**Tomorrow:** Complete the remaining assignment requirements, conduct customer conversations, verify pricing and benchmark data, test the entire deployed user journey, finalize documentation, and prepare screenshots and the demo video.
