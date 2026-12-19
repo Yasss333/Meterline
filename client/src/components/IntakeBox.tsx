@@ -6,11 +6,12 @@ import { importUsageCsv, type IntakeResult, type Workload } from "@meterline/sha
 
 const EXAMPLE = "We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets.";
 
-export function IntakeBox({ onParsed, onImported, onLoading, onManual, disabled = false }: {
+export function IntakeBox({ onParsed, onImported, onLoading, onManual, onExample, disabled = false }: {
   onParsed: (result: IntakeResult) => void;
   onImported: (workload: Workload) => void;
   onLoading: (loading: boolean) => void;
   onManual: () => void;
+  onExample: (hasDraft: boolean) => boolean;
   disabled?: boolean;
 }) {
   const [text, setText] = useState("");
@@ -99,7 +100,7 @@ export function IntakeBox({ onParsed, onImported, onLoading, onManual, disabled 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" disabled={loading || disabled} onClick={() => picker.current?.click()} className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50"><Paperclip className="h-4 w-4" /> Attach CSV</button>
-            <button type="button" disabled={loading || disabled || !!file} onClick={() => setText(EXAMPLE)} className="text-sm text-muted hover:text-ink disabled:opacity-50">Try an example</button>
+            <button type="button" disabled={loading || disabled || !!file} onClick={() => setText(EXAMPLE)} className="text-sm text-muted hover:text-ink disabled:opacity-50">Use sample text</button>
             <button type="button" disabled={disabled} onClick={enterManually} className="text-sm font-medium text-ink underline underline-offset-4 disabled:opacity-50">{loading ? "Cancel and enter manually" : "Enter manually"}</button>
           </div>
           <button type="submit" disabled={loading || disabled || (!file && text.trim().length < 10)} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#103b46] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2366b9] disabled:opacity-50">
@@ -109,7 +110,14 @@ export function IntakeBox({ onParsed, onImported, onLoading, onManual, disabled 
         </div>
         {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       </form>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-paper px-4 py-3">
+        <button type="button" disabled={loading || disabled} onClick={() => {
+          if (onExample(Boolean(text.trim() || file))) { setText(""); setFile(null); setError(null); }
+        }} className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50">Load sample workload</button>
+        <p className="text-xs text-muted">Explore sample numbers without AI. Replaces current inputs; review before calculating.</p>
+      </div>
       <p className="text-xs text-muted">{file ? "Import replaces the current workload. CSV processing happens locally in your browser." : "CSV files should contain model, request count, input tokens and output tokens. Avoid including sensitive data."}</p>
     </section>
   );
 }
+

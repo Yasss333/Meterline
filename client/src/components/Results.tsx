@@ -39,6 +39,8 @@ import { Button, Card, Input, Label, Select } from "./ui";
 const fmt = (n: number) =>
   n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${Math.round(n).toLocaleString()}`;
 
+const exactUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 const LEVER_META: { key: keyof CostReport["leverTotals"]; label: string; icon: LucideIcon; color: string }[] = [
   { key: "downgrade", label: "Model downgrade", icon: TrendingDown, color: "#2366b9" },
   { key: "caching", label: "Prompt caching", icon: Zap, color: "#103b46" },
@@ -64,7 +66,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
     () =>
       LEVER_META.map((l) => ({
         name: l.label,
-        value: Math.round(report.leverTotals[l.key]),
+        value: report.leverTotals[l.key],
         color: l.color,
       })).filter((d) => d.value > 0),
     [report],
@@ -133,6 +135,18 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
       <p className="text-lg text-ink">{report.verdict.headline}</p>
       <p className="-mt-4 text-sm text-muted">{report.verdict.detail}</p>
 
+      <Card>
+        <h3 className="text-lg font-semibold text-ink">How your savings are calculated</h3>
+        <p className="mt-2 text-sm text-muted">We start with your estimated list-price bill, then subtract each saving once. These are monthly USD estimates, not a quote or a guarantee.</p>
+        <dl className="mt-4 space-y-2 text-sm tabular-nums">
+          <div className="flex flex-wrap justify-between gap-2"><dt>Current estimated spend</dt><dd className="font-semibold">{exactUsd.format(report.totals.currentMonthly)}</dd></div>
+          {LEVER_META.map(({ key, label }) => <div key={key} className="flex flex-wrap justify-between gap-2 text-muted"><dt>{label}</dt><dd className={report.leverTotals[key] > 0 ? "text-positive" : ""}>{report.leverTotals[key] > 0 ? "−" : ""}{exactUsd.format(report.leverTotals[key])}</dd></div>)}
+          <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-3"><dt className="font-semibold">Optimized spend</dt><dd className="font-semibold">{exactUsd.format(report.totals.optimizedMonthly)}</dd></div>
+          <div className="flex flex-wrap justify-between gap-2 font-semibold text-positive"><dt>Independent savings</dt><dd>{exactUsd.format(report.totals.savingsMonthly)}</dd></div>
+        </dl>
+        <p className="mt-4 text-xs leading-relaxed text-muted">Prices use your request volume and average input/output tokens. Cache hits and batch eligibility must be confirmed on your workload; model quality may vary. The optional Meterline commitment is excluded. Rounded amounts may differ by a cent. <a className="underline underline-offset-4" href="https://github.com/Yasss333/Meterline/blob/main/COST_ENGINE_AUDIT.md" target="_blank" rel="noopener noreferrer">Calculation methodology</a>.</p>
+      </Card>
+
       {/* Per-line breakdown */}
       <Card>
         <header className="mb-6">
@@ -156,6 +170,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
                     <p className="mt-1 text-sm font-medium text-positive">Save {fmt(l.savingsMonthly)}/mo</p>
                   </div>
                 </div>
+                <p className="mt-3 text-xs text-muted">{l.line.requestsPerMonth.toLocaleString()} requests/mo · {l.line.avgInputTokens.toLocaleString()} input / {l.line.avgOutputTokens.toLocaleString()} output tokens per request</p>
                 <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted">{l.recommended.reason.split(" Quality tiers are provisional estimates")[0]}</p>
               </div>
               <div className="p-5 sm:p-6">
@@ -208,10 +223,10 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} layout="vertical" margin={{ left: 24, right: 24 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#dce0d6" horizontal={false} />
-                <XAxis type="number" tickFormatter={(v) => `$${v}`} stroke="#5e6b6b" fontSize={12} />
+                <XAxis type="number" tickFormatter={(v) => exactUsd.format(Number(v))} stroke="#5e6b6b" fontSize={12} />
                 <YAxis type="category" dataKey="name" width={150} stroke="#5e6b6b" fontSize={12} />
                 <Tooltip
-                  formatter={(v) => [`$${Number(v).toLocaleString()}/mo`, "Savings"]}
+                  formatter={(v) => [`${exactUsd.format(Number(v))}/mo`, "Savings"]}
                   contentStyle={{ background: "#ffffff", border: "1px solid #dce0d6", borderRadius: 8, color: "#103b46" }}
                 />
                 <Bar dataKey="value" radius={[0, 6, 6, 0]}>

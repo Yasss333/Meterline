@@ -50,6 +50,7 @@ test("save a report and fetch its public version without lead details", async ()
     const html = await page.text();
     expect(html).toContain("og:image");
     expect(html).toContain("Optional Meterline scenario");
+    expect(html).toContain("a product by Meterline");
     expect(html).not.toContain(email);
     const og = await fetch(`${origin}/api/og/${id}`);
     expect(og.status).toBe(200);

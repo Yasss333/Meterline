@@ -27,7 +27,7 @@ export default function Wizard() {
   const handleParsed = (result: IntakeResult) => {
     setCalcError(null);
     if (result.workload) {
-      update({ workload: result.workload, results: null, inferred: result.inferred });
+      update({ workload: result.workload, results: null, inferred: result.inferred, example: false });
       setIntakeNote(
         result.inferred.length > 0
           ? `Parsed ${result.workload.lines.length} line(s). Review the inferred values before calculating.`
@@ -80,7 +80,8 @@ export default function Wizard() {
             <RotateCcw className="h-4 w-4" aria-hidden="true" /> Start over
           </Button>
         </div>
-        <Results report={state.results} workload={state.workload} celebrateSavings={celebrateSavings} />
+        {state.example && <div role="status" className="mb-5 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-muted"><strong className="text-ink">Illustrative sample report.</strong> Edit the workload to use your own figures before saving or sharing.</div>}
+        <Results report={state.results} workload={state.workload} readOnly={state.example} celebrateSavings={celebrateSavings} />
       </div>
     );
   }
@@ -97,11 +98,21 @@ export default function Wizard() {
       </header>
 
       <div className="space-y-6">
-        <IntakeBox onParsed={handleParsed} onLoading={setParsing} disabled={calculating} onManual={() => {
+        <IntakeBox onParsed={handleParsed} onLoading={setParsing} disabled={calculating} onExample={(hasDraft) => {
+          if ((state.workload || hasDraft) && !window.confirm("Replace your current workload and draft with illustrative sample data?")) return false;
+          update({ workload: { lines: [
+            { ...newLine(), requestsPerMonth: 50000, avgInputTokens: 2000, avgOutputTokens: 500, cacheablePrefixShare: 0.5 },
+            { ...newLine(), model: "anthropic/claude-sonnet-5-5", provider: "Anthropic", taskType: "classification_extraction", requestsPerMonth: 100000, avgInputTokens: 1000, avgOutputTokens: 100, cacheablePrefixShare: 0, batchableShare: 1 },
+          ] }, results: null, inferred: [], example: true });
+          setCalcError(null);
+          setIntakeNote("Illustrative sample loaded: customer support and overnight classification. Review the values and select See my savings. No AI was called.");
+          focusReview();
+          return true;
+        }} onManual={() => {
           setIntakeNote("Enter or edit your workload below. No AI is needed.");
           focusReview();
         }} onImported={(next) => {
-          update({ workload: next, results: null, inferred: [] });
+          update({ workload: next, results: null, inferred: [], example: false });
           setCalcError(null);
           setIntakeNote(`Imported ${next.lines.length} workload line(s). Review the estimates before calculating.`);
           focusReview();
@@ -138,7 +149,7 @@ export default function Wizard() {
               const fieldKey = key as keyof typeof oldLine;
               return oldLine[fieldKey] === newLine[fieldKey] ? [{ ...item, field: `lines.${newIndex}.${key}` }] : [];
             });
-            update({ workload: next, results: null, inferred });
+            update({ workload: next, results: null, inferred, example: false });
           }} />
           </fieldset>
         </Card>
@@ -157,9 +168,10 @@ export default function Wizard() {
         </div>
 
         <footer className="pb-10 text-center text-xs text-muted">
-          Calibrate · Free to use · No login · Prices from official provider pages · Savings are estimates
+          Calibrate by Meterline · Free to use · No login · Prices from official provider pages · Savings are estimates
         </footer>
       </div>
     </div>
   );
 }
+

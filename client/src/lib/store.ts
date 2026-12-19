@@ -7,9 +7,10 @@ export interface WizardState {
   workload: Workload | null;
   results: CostReport | null;
   inferred: InferredField[];
+  example?: boolean;
 }
 
-const EMPTY: WizardState = { workload: null, results: null, inferred: [] };
+const EMPTY: WizardState = { workload: null, results: null, inferred: [], example: false };
 
 export function loadState(): WizardState {
   try {
