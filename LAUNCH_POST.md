@@ -13,3 +13,5 @@ Estimates are not guarantees; validate quality before switching models.
 Try Calibrate: [insert verified production URL]
 
 Bloggers can also embed a lightweight savings calculator in their posts. [insert embed documentation URL]
+
+A public version is served at `/launch` on the configured backend, with a link to the calculator and a prefilled X composer. External social publication requires the account owner to confirm the post.

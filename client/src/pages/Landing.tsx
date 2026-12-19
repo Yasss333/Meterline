@@ -57,7 +57,7 @@ export default function Landing() {
         ].map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div></section>
         <section className="cal-final cal-container"><p className="cal-eyebrow">BUILD MORE. SECOND-GUESS LESS.</p><h2>Your next big idea<br />deserves <em>the budget.</em></h2><Link className="cal-button" to="/calculator">Check my LLM costs <ArrowRight size={19} /></Link><p>Free. No login. Just a clearer picture.</p></section>
       </main>
-      <footer className="cal-footer cal-container"><Link className="cal-logo" to="/"><SlidersHorizontal size={20} /> calibarate</Link><p>Clarity for every token.</p><span>A Meterline project · Cost estimates, not guarantees.</span></footer>
+      <footer className="cal-footer cal-container"><Link className="cal-logo" to="/"><SlidersHorizontal size={20} /> calibarate</Link><p>Clarity for every token.</p><a className="cal-text-link" href={`${import.meta.env.VITE_API_URL ?? ""}/embed`}>Embed calculator</a><a className="cal-text-link" href={`${import.meta.env.VITE_API_URL ?? ""}/launch`}>Launch announcement</a><span>A Meterline project · Cost estimates, not guarantees.</span></footer>
     </div>
   );
 }

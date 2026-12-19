@@ -280,6 +280,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
               </div>
               <p role="status" className="mt-2 text-xs text-muted">{copyStatus === "failed" ? "Select the link and copy it manually." : copyStatus === "copied" ? "Link copied to clipboard." : ""}</p>
               <a className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-brand-700 underline underline-offset-4" href={saved.publicUrl} target="_blank" rel="noopener noreferrer">Open report <ArrowRight className="h-4 w-4" /></a>
+              <a className="ml-4 mt-2 inline-flex items-center gap-2 text-sm font-medium text-brand-700 underline underline-offset-4" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("I checked my potential AI cost savings with Calibrate. Explore my report:")}&url=${encodeURIComponent(saved.publicUrl)}`} target="_blank" rel="noopener noreferrer">Share on X</a>
             </div>
             <p className="mt-3 text-xs text-muted">
               The public link omits your email and company, but shows your workload and savings.

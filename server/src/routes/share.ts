@@ -199,7 +199,7 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
     <tbody>${rows}</tbody>
   </table>
   </section>
-  <a class="btn cta" href="${esc(config.publicBaseUrl)}">Analyze your own workload — free</a>
+  <a class="btn cta" href="${esc(config.publicBaseUrl)}">Analyze your own workload — free</a> <a class="btn cta" target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(`My estimated AI savings: ${savings}/month with Calibrate.`)}&amp;url=${encodeURIComponent(canonical)}">Share on X</a>
   <p class="foot">Public report — no personal data shown. Run your own analysis at ${esc(config.publicBaseUrl.replace(/^https?:\/\//, ""))}.</p>
 </main></body></html>`);
 });
@@ -219,7 +219,7 @@ shareRouter.get("/widget.js", (_req, res) => {
   var frame = document.createElement("iframe");
   frame.title = "Calibrate AI cost savings calculator";
   frame.src = new URL("/widget", script.src).href;
-  frame.style.cssText = "width:100%;max-width:480px;height:420px;border:0;display:block";
+  frame.style.cssText = "width:100%;max-width:480px;height:470px;border:0;display:block";
   frame.loading = "lazy";
   script.insertAdjacentElement("afterend", frame);
 })();
@@ -232,4 +232,16 @@ shareRouter.get("/widget", (_req, res) => {
   </style></head><body><main><strong>Calibrate</strong><h1>How much could you save on AI?</h1><label for="spend">Monthly AI spend (USD)</label><input id="spend" type="number" min="0" max="1000000000" value="1000"><label for="rate">Assumed reduction: <span id="pct">35</span>%</label><input id="rate" type="range" min="0" max="80" step="5" value="35"><small>Illustrative annual savings</small><output id="savings" aria-live="polite">$4,200</output><a href="${esc(config.publicBaseUrl)}" target="_blank" rel="noopener noreferrer">Run a detailed analysis</a><small>Scenario estimate, not a model recommendation. Powered by Calibrate.</small></main><script>
   const spend=document.getElementById("spend"),rate=document.getElementById("rate");function update(){document.getElementById("pct").textContent=rate.value;document.getElementById("savings").textContent=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(Math.min(1e9,Math.max(0,Number(spend.value)||0))*Number(rate.value)*0.12)}spend.addEventListener("input",update);rate.addEventListener("input",update);update();
   </script></body></html>`);
+});
+
+function resourcePage(title: string, body: string): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} — Calibrate</title><style> *{box-sizing:border-box}body{margin:0;background:#fafaf2;color:#103b46;font:16px/1.65 system-ui}main{max-width:760px;margin:auto;padding:32px 20px}h1{font-size:clamp(30px,5vw,48px);line-height:1.15}a{color:#103b46}textarea{width:100%;padding:14px;border:1px solid #aab9b9;border-radius:10px;background:white;color:#103b46;font:14px monospace}button,.button{display:inline-block;background:#103b46;color:white;padding:12px 20px;border:0;border-radius:30px;text-decoration:none;font:inherit;cursor:pointer}iframe{width:100%;max-width:480px;height:470px;border:0}small{color:#536567}</style></head><body><main><a href="${esc(config.publicBaseUrl)}">Calibrate · Home</a>${body}</main></body></html>`;
+}
+shareRouter.get("/embed", (_req,res) => {
+  const snippet = '<script async src="' + config.serverPublicUrl + '/widget.js"></script>';
+  res.type("html").send(resourcePage("Embed Calibrate", `<h1>Bring Calibrate to your blog.</h1><p>Give readers a free interactive AI savings estimator. Copy this snippet into a custom HTML block that permits scripts.</p><label for="snippet">Embed code</label><textarea id="snippet" readonly rows="3">${esc(snippet)}</textarea><button id="copy">Copy embed code</button><p id="status" role="status"></p><h2>Live preview</h2><iframe title="Calibrate calculator preview" src="/widget" loading="lazy"></iframe><p><small>Calculations run locally, without LLM calls. Savings are illustrative. Your publishing platform must permit scripts or iframes.</small></p><p>Iframe-only alternative: <a href="/widget">Open standalone widget</a>.</p><script>document.getElementById("copy").onclick=async()=>{const field=document.getElementById("snippet");try{await navigator.clipboard.writeText(field.value);document.getElementById("status").textContent="Copied!";}catch{field.select();document.getElementById("status").textContent="Copy the selected code manually.";}};</script>`));
+});
+shareRouter.get("/launch", (_req,res) => {
+  const share = "https://twitter.com/intent/tweet?text=" + encodeURIComponent("Introducing Calibrate — a free LLM cost optimizer. Big ideas. Smaller AI bills.") + "&url=" + encodeURIComponent(config.publicBaseUrl);
+  res.type("html").send(resourcePage("Introducing Calibrate", `<p>PRODUCT LAUNCH</p><h1>Your AI spend. Recalibrated.</h1><p>Introducing Calibrate, a free LLM cost optimizer for developers and teams. Describe your workload, import usage CSV data or enter your numbers manually to explore potential savings.</p><p>Compare model choices and cost-saving strategies, review assumptions and share a public report without exposing your email or company name. Estimates are not guarantees; validate quality before switching models.</p><p>Bloggers can also <a href="/embed">embed our lightweight calculator</a> in their articles.</p><p><a class="button" href="${esc(config.publicBaseUrl)}/calculator">Try Calibrate</a> <a class="button" href="${esc(share)}" target="_blank" rel="noopener noreferrer">Share on X</a></p>`));
 });
