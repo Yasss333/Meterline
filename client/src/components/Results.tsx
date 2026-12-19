@@ -13,6 +13,8 @@ import {
   ArrowRight,
   BadgeCheck,
   CalendarClock,
+  Copy,
+  Check,
   Layers,
   Mail,
   PiggyBank,
@@ -52,6 +54,7 @@ export function Results({ report, workload, readOnly = false }: { report: CostRe
   const [role, setRole] = useState("");
   const [spendBand, setSpendBand] = useState<string>("");
   const [saving, setSaving] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [saved, setSaved] = useState<SaveReportResponse | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -234,15 +237,28 @@ export function Results({ report, workload, readOnly = false }: { report: CostRe
                 ? "Your report email was accepted for sending."
                 : saved.emailNote ?? "Email isn't configured on this deployment — copy your link below."}
             </p>
-            <div className="mx-auto mt-4 flex max-w-md items-center gap-2 rounded-lg border border-line bg-paper p-3">
-              <Input readOnly value={saved.publicUrl} className="border-0 bg-transparent" onFocus={(e) => e.target.select()} />
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => navigator.clipboard.writeText(saved.publicUrl)}
-              >
-                Copy
-              </Button>
+            <div className="mx-auto mt-5 max-w-lg rounded-lg border border-line bg-paper p-3 text-left">
+              <Label htmlFor="public-report-link">Public report link</Label>
+              <div className="flex min-w-0 items-center gap-2">
+                <Input id="public-report-link" readOnly value={saved.publicUrl} className="min-w-0 flex-1 border-line bg-white" onFocus={(e) => e.target.select()} />
+                <Button
+                  type="button"
+                  className="shrink-0 whitespace-nowrap"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(saved.publicUrl);
+                      setCopyStatus("copied");
+                    } catch {
+                      setCopyStatus("failed");
+                    }
+                  }}
+                >
+                  {copyStatus === "copied" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  {copyStatus === "copied" ? "Copied" : "Copy"}
+                </Button>
+              </div>
+              <p role="status" className="mt-2 text-xs text-muted">{copyStatus === "failed" ? "Select the link and copy it manually." : copyStatus === "copied" ? "Link copied to clipboard." : ""}</p>
+              <a className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-brand-700 underline underline-offset-4" href={saved.publicUrl} target="_blank" rel="noopener noreferrer">Open report <ArrowRight className="h-4 w-4" /></a>
             </div>
             <p className="mt-3 text-xs text-muted">
               The public link omits your email and company, but shows your workload and savings.
