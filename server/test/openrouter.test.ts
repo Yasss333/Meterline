@@ -9,7 +9,7 @@ afterEach(() => {
 test("sends a bounded free-model request and returns validated workload lines", async () => {
   const model = MODELS[0]!;
   const line = {
-    provider: model.provider, model: model.id, requestsPerMonth: 10_000,
+    provider: model.provider.toLowerCase(), model: model.id, requestsPerMonth: 10_000,
     avgInputTokens: 1_500, avgOutputTokens: 500, taskType: "chat",
     qualityRequirement: "good_enough", cacheablePrefixShare: 0, batchableShare: 0,
   };
@@ -21,7 +21,7 @@ test("sends a bounded free-model request and returns validated workload lines", 
   const result = await new OpenRouterIntakeClient("test-key").parse("A test support workload.");
   expect(result.usedLlm).toBe(true);
   expect(result.inferred).toEqual([{ field: "lines.0.avgInputTokens", value: 1500, reason: "Estimated" }]);
-  expect(result.workload?.lines[0]).toMatchObject({ id: "line-1", model: model.id });
+  expect(result.workload?.lines[0]).toMatchObject({ id: "line-1", model: model.id, provider: model.provider });
 
   const [url, request] = fetchMock.mock.calls[0]!;
   expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");

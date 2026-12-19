@@ -48,7 +48,10 @@ function manualFallback(reason: string): IntakeResult {
 }
 
 export class OpenRouterIntakeClient {
-  constructor(private readonly apiKey = config.openRouterApiKey) {}
+  constructor(
+    private readonly apiKey = config.openRouterApiKey,
+    private readonly localGroq = false,
+  ) {}
 
   async parse(text: string): Promise<IntakeResult> {
     if (!this.apiKey) {
@@ -56,11 +59,12 @@ export class OpenRouterIntakeClient {
     }
 
     const deadline = AbortSignal.timeout(36_000);
-    for (const [attempt, model] of INTAKE_MODELS.entries()) {
+    const models = this.localGroq ? ["openai/gpt-oss-20b"] : INTAKE_MODELS;
+    for (const [attempt, model] of models.entries()) {
       if (deadline.aborted) break;
       try { if (!await reserveLlm()) return manualFallback("Daily AI limit reached. Enter your workload manually or import CSV."); } catch { return manualFallback("AI usage protection unavailable. Enter your workload manually."); }
       try {
-        const response = await fetch(OPENROUTER_URL, {
+        const response = await fetch(this.localGroq ? "https://api.groq.com/openai/v1/chat/completions" : OPENROUTER_URL, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${this.apiKey}`,
@@ -69,10 +73,10 @@ export class OpenRouterIntakeClient {
           signal: AbortSignal.any([deadline, AbortSignal.timeout(18_000)]),
           body: JSON.stringify({
             model,
-            max_tokens: 2000,
+            ...(this.localGroq
+              ? { max_completion_tokens: 2000, reasoning_effort: "low" }
+              : { max_tokens: 2000, provider: { require_parameters: true, max_price: ZERO_PRICE } }),
             response_format: { type: "json_object" },
-            // Fail closed if a provider charges for tokens or the request.
-            provider: { require_parameters: true, max_price: ZERO_PRICE },
             messages: [
               { role: "system", content: INTAKE_SYSTEM_PROMPT },
               { role: "user", content: buildIntakeUserPrompt(text) },
@@ -92,10 +96,34 @@ export class OpenRouterIntakeClient {
         };
         const content = completion.choices?.[0]?.message?.content;
         if (typeof content !== "string") throw new Error("Missing JSON completion");
-        const parsed = IntakeOutputSchema.parse(JSON.parse(content));
+        const raw = JSON.parse(content) as {
+          lines?: { model?: string; provider?: string }[];
+          inferred?: { field: string; value: unknown }[];
+        } | null;
+        if (raw && Array.isArray(raw.lines)) {
+          for (const [index, line] of raw.lines.entries()) {
+            if (!line || typeof line !== "object") continue;
+            const entry = MODELS.find((candidate) => candidate.id === line.model);
+            if (!entry) continue;
+            line.provider = entry.provider;
+            if (Array.isArray(raw.inferred)) {
+              const note = raw.inferred.find((field) => field?.field === `lines.${index}.provider`);
+              if (note) note.value = entry.provider;
+            }
+          }
+        }
+        const parsed = IntakeOutputSchema.parse(raw);
+        const lines = parsed.lines.map((line, index) => ({ ...line, id: `line-${index + 1}` }));
+
+        const inferred = parsed.inferred.filter(({ field }) => {
+          const match = /^lines\.(\d+)\.([A-Za-z]+)$/.exec(field);
+          const line = match ? parsed.lines[Number(match[1])] : undefined;
+          return Boolean(line && match?.[2] && Object.hasOwn(line, match[2]));
+        });
+
         return {
-          workload: { lines: parsed.lines.map((line, index) => ({ ...line, id: `line-${index + 1}` })) },
-          inferred: parsed.inferred,
+          workload: { lines },
+          inferred,
           summary: parsed.summary,
           usedLlm: true,
         };
