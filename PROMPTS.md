@@ -1,6 +1,6 @@
 # Prompts
 
-Intake uses OpenRouter’s free model router. Requests time out after 20 seconds and require zero-priced input, output, and per-request fees. Rate limits, unavailable providers, and invalid JSON fall back to manual entry.
+Intake uses OpenRouter’s free model router. Requests have a 28-second overall deadline and require zero-priced input, output, and per-request fees. Rate limits, unavailable providers, and invalid JSON fall back to manual entry.
 
 ## System prompt
 

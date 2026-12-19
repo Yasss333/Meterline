@@ -54,62 +54,68 @@ export class OpenRouterIntakeClient {
       return manualFallback("AI intake is not configured. You can enter your workload manually.");
     }
 
-    try {
-      const response = await fetch(OPENROUTER_URL, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.apiKey}`,
-          "Content-Type": "application/json",
-        },
-        signal: AbortSignal.timeout(20_000),
-        body: JSON.stringify({
-          model: OPENROUTER_MODEL,
-          max_tokens: 2000,
-          response_format: { type: "json_object" },
-          // Fail closed if a provider charges for tokens or the request.
-          provider: { require_parameters: true, max_price: ZERO_PRICE },
-          messages: [
-            { role: "system", content: INTAKE_SYSTEM_PROMPT },
-            { role: "user", content: buildIntakeUserPrompt(text) },
-          ],
-        }),
-      });
+    const deadline = AbortSignal.timeout(28_000);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await fetch(OPENROUTER_URL, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.apiKey}`,
+            "Content-Type": "application/json",
+          },
+          signal: AbortSignal.any([deadline, AbortSignal.timeout(14_000)]),
+          body: JSON.stringify({
+            model: OPENROUTER_MODEL,
+            max_tokens: 2000,
+            reasoning: { effort: "low" },
+            response_format: { type: "json_object" },
+            // Fail closed if a provider charges for tokens or the request.
+            provider: { require_parameters: true, max_price: ZERO_PRICE },
+            messages: [
+              { role: "system", content: INTAKE_SYSTEM_PROMPT },
+              { role: "user", content: buildIntakeUserPrompt(text) },
+            ],
+          }),
+        });
 
-      if (response.status === 429) {
-        return manualFallback("AI intake is busy or has reached its free quota. You can enter your workload manually.");
-      }
-      if (!response.ok) {
-        console.warn("OpenRouter intake request rejected", { status: response.status });
-        return manualFallback("AI intake is temporarily unavailable. You can enter your workload manually.");
-      }
-
-      const completion = (await response.json()) as {
-        choices?: { message?: { content?: unknown } }[];
-      };
-      const content = completion.choices?.[0]?.message?.content;
-      if (typeof content !== "string") throw new Error("Missing JSON completion");
-      const parsed = IntakeOutputSchema.parse(JSON.parse(content));
-      for (const line of parsed.lines) {
-        if (!MODELS.some((model) => model.id === line.model && model.provider === line.provider)) {
-          throw new Error("Model and provider must match the catalog");
+        if (response.status === 429) {
+          return manualFallback("AI intake is busy or has reached its free quota. You can enter your workload manually.");
         }
+        if (!response.ok) {
+          console.warn("OpenRouter intake request rejected", { status: response.status, attempt: attempt + 1 });
+          if (attempt === 0 && response.status >= 500) continue;
+          return manualFallback("AI intake is temporarily unavailable. You can enter your workload manually.");
+        }
+
+        const completion = (await response.json()) as {
+          choices?: { message?: { content?: unknown } }[];
+        };
+        const content = completion.choices?.[0]?.message?.content;
+        if (typeof content !== "string") throw new Error("Missing JSON completion");
+        const parsed = IntakeOutputSchema.parse(JSON.parse(content));
+        for (const line of parsed.lines) {
+          if (!MODELS.some((model) => model.id === line.model && model.provider === line.provider)) {
+            throw new Error("Model and provider must match the catalog");
+          }
+        }
+
+        const inferred = parsed.inferred.filter(({ field }) => {
+          const match = /^lines\.(\d+)\.([A-Za-z]+)$/.exec(field);
+          const line = match ? parsed.lines[Number(match[1])] : undefined;
+          return Boolean(line && match?.[2] && Object.hasOwn(line, match[2]));
+        });
+
+        return {
+          workload: { lines: parsed.lines.map((line, index) => ({ ...line, id: `line-${index + 1}` })) },
+          inferred,
+          summary: parsed.summary,
+          usedLlm: true,
+        };
+      } catch (error) {
+        console.warn("OpenRouter intake fallback", { attempt: attempt + 1, kind: error instanceof Error ? error.name : "UnknownError" });
       }
-
-      const inferred = parsed.inferred.filter(({ field }) => {
-        const match = /^lines\.(\d+)\.([A-Za-z]+)$/.exec(field);
-        const line = match ? parsed.lines[Number(match[1])] : undefined;
-        return Boolean(line && match?.[2] && Object.hasOwn(line, match[2]));
-      });
-
-      return {
-        workload: { lines: parsed.lines.map((line, index) => ({ ...line, id: `line-${index + 1}` })) },
-        inferred,
-        summary: parsed.summary,
-        usedLlm: true,
-      };
-    } catch {
-      return manualFallback("AI intake timed out or returned invalid data. You can enter your workload manually.");
     }
+    return manualFallback("AI intake timed out or returned invalid data. You can enter your workload manually.");
   }
 }
 

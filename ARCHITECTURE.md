@@ -21,7 +21,7 @@ After showing the report, the browser can send optional lead information to `POS
 
 React and Vite support the interactive wizard. Express keeps secrets and integration logic server-side. The shared workspace holds schemas, tests, and reproducible cost math. Neon supplies managed persistence. OpenRouter handles text intake. Gmail API uses HTTPS on Render, and Nodemailer SMTP is available locally.
 
-The intake endpoint validates 10–4,000 characters and limits requests to 10 per IP per hour. Intake uses a free model with a zero-price filter on prompt tokens, completion tokens, and request fees. It has a 20-second timeout and a 2,000-token output limit. Manual entry is available if no free endpoint is available or the provider rejects the request.
+The intake endpoint validates 10–4,000 characters and limits requests to 10 per IP per hour. Intake uses a free model with a zero-price filter on prompt tokens, completion tokens, and request fees. It has a 28-second overall deadline and a 2,000-token output limit. Manual entry is available if no free endpoint is available or the provider rejects the request.
 
 ## At 10,000 reports per day
 

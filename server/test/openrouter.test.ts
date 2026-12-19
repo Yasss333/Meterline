@@ -36,3 +36,13 @@ test("returns manual fallback when OpenRouter reports quota exhaustion", async (
   const result = await new OpenRouterIntakeClient("test-key").parse("A test support workload.");
   expect(result).toMatchObject({ usedLlm: false, workload: null, fallbackReason: expect.stringContaining("free quota") });
 });
+
+test("retries an invalid completion once and keeps the manual fallback", async () => {
+  const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () =>
+    Response.json({ choices: [{ message: { content: "invalid JSON" } }] }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  const result = await new OpenRouterIntakeClient("test-key").parse("A test support workload.");
+  expect(result.usedLlm).toBe(false);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});

@@ -10,6 +10,7 @@ import { shareRouter } from "./routes/share.js";
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
+  if (process.env.RENDER === "true") app.set("trust proxy", 1);
   app.use(express.json({ limit: "256kb" }));
   app.use(
     cors({
