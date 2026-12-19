@@ -42,12 +42,12 @@ export function IntakeBox({ onParsed, onImported }: {
         <h3 className="text-lg font-semibold text-ink">Describe your workload</h3>
         <p className="mt-1 text-sm text-muted">Enter a description or attach a monthly usage CSV. Review the details before calculating.</p>
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="rounded-2xl border border-line bg-white p-4 shadow-sm transition focus-within:border-brand-500">
+      <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="rounded-2xl border border-line bg-white p-4 shadow-sm transition focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-500">
         {file && <div className="mb-3 flex w-fit max-w-full items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2 text-sm">
           <span className="min-w-0 truncate">{file.name}</span>
           <button type="button" disabled={loading} aria-label="Remove CSV attachment" onClick={() => setFile(null)} className="shrink-0 rounded-full p-1 hover:bg-white"><X className="h-4 w-4" /></button>
         </div>}
-        <textarea rows={4} aria-label="Describe your workload" value={text} disabled={loading || !!file} onChange={(e) => setText(e.target.value)} placeholder={file ? "CSV ready to import. Remove the attachment to use a text description." : "Tell us how you use AI models, your monthly requests, and typical token usage…"} maxLength={4000} className="block w-full resize-y border-0 bg-transparent px-1 py-2 text-base leading-relaxed text-ink placeholder:text-muted focus:outline-none focus:ring-0 disabled:opacity-70" />
+        <textarea rows={4} aria-label="Describe your workload" value={text} disabled={loading || !!file} onChange={(e) => setText(e.target.value)} placeholder={file ? "CSV ready to import. Remove the attachment to use a text description." : "Tell us how you use AI models, your monthly requests, and typical token usage…"} maxLength={4000} style={{ outline: "none", boxShadow: "none", border: "none" }} className="block w-full resize-none border-0 bg-transparent px-1 py-2 text-base leading-relaxed text-ink placeholder:text-muted focus:outline-none focus:ring-0 disabled:opacity-70" />
         <input ref={picker} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => {
           const selected = e.currentTarget.files?.[0];
           e.currentTarget.value = "";
