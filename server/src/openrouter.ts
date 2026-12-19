@@ -39,7 +39,7 @@ export function buildIntakeUserPrompt(text: string): string {
   return `Describe the workload to parse:\n"""\n${text}\n"""`;
 }
 
-const INTAKE_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "openrouter/free"] as const;
+const INTAKE_MODELS = ["openrouter/free"] as const;
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const ZERO_PRICE = { prompt: 0, completion: 0, request: 0 };
 
@@ -80,9 +80,7 @@ export class OpenRouterIntakeClient {
           }),
         });
 
-        if (response.status === 429) {
-          return manualFallback("AI intake is busy or has reached its free quota. You can enter your workload manually.");
-        }
+        if (response.status === 429) continue;
         if (!response.ok) {
           console.warn("OpenRouter intake request rejected", { status: response.status, attempt: attempt + 1 });
           if (attempt === 0 && (response.status === 404 || response.status >= 500)) continue;
