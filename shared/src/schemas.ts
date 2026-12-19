@@ -25,20 +25,43 @@ export const WorkloadSchema = z.object({
   lines: z.array(WorkloadLineSchema).min(1).max(10),
 });
 
+const InferredFieldSchema = z.object({
+  field: z.string().max(80),
+  value: z.union([z.string().max(200), z.number()]),
+  reason: z.string().max(300).optional(),
+}).strict();
+
+const InferredFieldsSchema = z.array(InferredFieldSchema).max(45);
+
+function validateInference(
+  lines: z.infer<typeof WorkloadLineInputSchema>[],
+  inferred: z.infer<typeof InferredFieldsSchema>,
+  ctx: z.RefinementCtx,
+) {
+  const seen = new Set<string>();
+  inferred.forEach(({ field, value }, index) => {
+    const match = /^lines\.(0|[1-9]\d*)\.([A-Za-z]+)$/.exec(field);
+    const line = match ? lines[Number(match[1])] : undefined;
+    const key = match?.[2] as keyof z.infer<typeof WorkloadLineInputSchema> | undefined;
+    if (!line || !key || !Object.hasOwn(WorkloadLineInputSchema.shape, key) || line[key] !== value || seen.has(field)) {
+      ctx.addIssue({ code: "custom", path: ["inferred", index], message: "Inferred fields must uniquely identify the extracted value." });
+    }
+    seen.add(field);
+  });
+}
+
 /** Shape the intake LLM is asked to return. The server assigns line ids. */
 export const IntakeOutputSchema = z.object({
-  lines: z.array(WorkloadLineInputSchema).min(1).max(5),
-  summary: z.string().max(1000).default(""),
-  inferred: z
-    .array(
-      z.object({
-        field: z.string().max(80),
-        value: z.union([z.string().max(200), z.number()]),
-        reason: z.string().max(300).optional(),
-      }),
-    )
-    .max(30)
-    .default([]),
+  lines: z.array(WorkloadLineInputSchema.strict()).min(1).max(5),
+  summary: z.string().max(1000),
+  inferred: InferredFieldsSchema,
+}).strict().superRefine(({ lines, inferred }, ctx) => {
+  lines.forEach((line, index) => {
+    if (getModel(line.model)?.provider !== line.provider) {
+      ctx.addIssue({ code: "custom", path: ["lines", index, "model"], message: "Choose a supported model for this provider." });
+    }
+  });
+  validateInference(lines, inferred, ctx);
 });
 
 export const CatalogWorkloadSchema = WorkloadSchema.superRefine(({ lines }, ctx) => {
@@ -47,6 +70,23 @@ export const CatalogWorkloadSchema = WorkloadSchema.superRefine(({ lines }, ctx)
       ctx.addIssue({ code: "custom", path: ["lines", index, "model"], message: "Choose a supported model for this provider." });
     }
   });
+});
+
+/** Validate the HTTP response too; an invalid response must never populate the form. */
+export const IntakeResultSchema = z.object({
+  workload: CatalogWorkloadSchema.nullable(),
+  inferred: InferredFieldsSchema,
+  summary: z.string().max(1000),
+  usedLlm: z.boolean(),
+  fallbackReason: z.string().max(500).optional(),
+}).superRefine(({ workload, inferred, usedLlm }, ctx) => {
+  if (usedLlm !== Boolean(workload) || (!workload && inferred.length > 0)) {
+    ctx.addIssue({ code: "custom", message: "Inconsistent intake response." });
+  }
+  if (workload) {
+    if (workload.lines.length > 5) ctx.addIssue({ code: "custom", path: ["workload", "lines"], message: "Too many extracted lines." });
+    validateInference(workload.lines, inferred, ctx);
+  }
 });
 
 export const CalculateRequestSchema = z.object({

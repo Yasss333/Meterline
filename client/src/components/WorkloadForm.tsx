@@ -126,8 +126,8 @@ function LineEditor({
           <input
             type="range"
             min={0}
-            max={90}
-            step={5}
+            max={100}
+            step={1}
             value={line.cacheablePrefixShare * 100}
             onChange={(e) => set("cacheablePrefixShare", Number(e.target.value) / 100)}
             className="w-full accent-brand-500"
@@ -139,7 +139,7 @@ function LineEditor({
             type="range"
             min={0}
             max={100}
-            step={5}
+            step={1}
             value={line.batchableShare * 100}
             onChange={(e) => set("batchableShare", Number(e.target.value) / 100)}
             className="w-full accent-brand-500"

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { IntakeOutputSchema, WorkloadLineInputSchema } from "../src/index.js";
+import { IntakeOutputSchema, IntakeResultSchema, MODELS, WorkloadLineInputSchema } from "../src/index.js";
 
 const validLine = {
-  provider: "OpenAI",
-  model: "openai/gpt-4.1",
+  provider: MODELS[0]!.provider,
+  model: MODELS[0]!.id,
   requestsPerMonth: 40_000,
   avgInputTokens: 2000,
   avgOutputTokens: 500,
@@ -18,7 +18,7 @@ describe("IntakeOutputSchema (LLM output validation)", () => {
     const parsed = IntakeOutputSchema.parse({
       lines: [validLine],
       summary: "Support bot + ticket tagging",
-      inferred: [{ field: "requestsPerMonth", value: 40000, reason: "from '40k chats'" }],
+      inferred: [{ field: "lines.0.requestsPerMonth", value: 40000, reason: "estimated from description" }],
     });
     expect(parsed.lines).toHaveLength(1);
     expect(parsed.inferred).toHaveLength(1);
@@ -27,7 +27,7 @@ describe("IntakeOutputSchema (LLM output validation)", () => {
   it("rejects output with an invalid task type", () => {
     expect(() =>
       IntakeOutputSchema.parse({
-        lines: [{ ...validLine, taskType: "vibes" }],
+        lines: [{ ...validLine, taskType: "vibes" }], summary: "", inferred: [],
       }),
     ).toThrow();
   });
@@ -35,26 +35,42 @@ describe("IntakeOutputSchema (LLM output validation)", () => {
   it("rejects shares outside 0..1 and absurd volumes", () => {
     expect(() =>
       IntakeOutputSchema.parse({
-        lines: [{ ...validLine, cacheablePrefixShare: 1.5 }],
+        lines: [{ ...validLine, cacheablePrefixShare: 1.5 }], summary: "", inferred: [],
       }),
     ).toThrow();
     expect(() =>
       IntakeOutputSchema.parse({
-        lines: [{ ...validLine, requestsPerMonth: -5 }],
+        lines: [{ ...validLine, requestsPerMonth: -5 }], summary: "", inferred: [],
       }),
     ).toThrow();
     expect(() =>
       IntakeOutputSchema.parse({
-        lines: [{ ...validLine, requestsPerMonth: 9e9 }],
+        lines: [{ ...validLine, requestsPerMonth: 9e9 }], summary: "", inferred: [],
       }),
     ).toThrow();
   });
 
-  it("rejects empty line arrays and applies defaults", () => {
-    expect(() => IntakeOutputSchema.parse({ lines: [] })).toThrow();
-    const parsed = IntakeOutputSchema.parse({ lines: [validLine] });
-    expect(parsed.summary).toBe("");
-    expect(parsed.inferred).toEqual([]);
+  it("rejects empty workloads and requires explicit inference metadata", () => {
+    expect(IntakeOutputSchema.safeParse({ lines: [], summary: "", inferred: [] }).success).toBe(false);
+    expect(IntakeOutputSchema.safeParse({ lines: [validLine], summary: "" }).success).toBe(false);
+    expect(IntakeOutputSchema.safeParse({ lines: [validLine], summary: "", inferred: [] }).success).toBe(true);
+  });
+
+  it("rejects unknown model IDs, incorrect providers, and invalid inference paths or values", () => {
+    const valid = { lines: [validLine], summary: "", inferred: [] };
+    expect(IntakeOutputSchema.safeParse({ ...valid, lines: [{ ...validLine, model: "unknown/model" }] }).success).toBe(false);
+    expect(IntakeOutputSchema.safeParse({ ...valid, lines: [{ ...validLine, provider: "Wrong provider" }] }).success).toBe(false);
+    for (const field of ["requestsPerMonth", "lines.1.requestsPerMonth", "lines.0.fake"]) {
+      expect(IntakeOutputSchema.safeParse({ ...valid, inferred: [{ field, value: 40000 }] }).success).toBe(false);
+    }
+    expect(IntakeOutputSchema.safeParse({ ...valid, inferred: [{ field: "lines.0.requestsPerMonth", value: 2 }] }).success).toBe(false);
+  });
+
+  it("validates the HTTP result and permits manual fallback without workload data", () => {
+    const base = { workload: null, inferred: [], summary: "", usedLlm: false };
+    expect(IntakeResultSchema.safeParse(base).success).toBe(true);
+    expect(IntakeResultSchema.safeParse({ ...base, usedLlm: true }).success).toBe(false);
+    expect(IntakeResultSchema.safeParse({ ...base, usedLlm: true, workload: { lines: [{ ...validLine, id: "line-1" }] } }).success).toBe(true);
   });
 });
 

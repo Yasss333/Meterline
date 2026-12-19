@@ -1,3 +1,4 @@
+import { IntakeResultSchema } from "@meterline/shared";
 import type {
   CostReport,
   IntakeResult,
@@ -6,9 +7,10 @@ import type {
 
 const API = import.meta.env.VITE_API_URL ?? "";
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -19,8 +21,12 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export function parseIntake(text: string): Promise<IntakeResult> {
-  return post("/api/intake", { text });
+export async function parseIntake(text: string, signal?: AbortSignal): Promise<IntakeResult> {
+  const deadline = AbortSignal.timeout(40_000);
+  const result = await post<unknown>("/api/intake", { text }, signal ? AbortSignal.any([signal, deadline]) : deadline);
+  const parsed = IntakeResultSchema.safeParse(result);
+  if (!parsed.success) throw new Error("AI returned invalid workload data.");
+  return parsed.data;
 }
 
 export function calculate(workload: Workload): Promise<CostReport> {
