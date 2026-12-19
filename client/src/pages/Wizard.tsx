@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Calculator, Info } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calculator, Info, RotateCcw } from "lucide-react";
 import { importUsageCsv, type IntakeResult } from "@meterline/shared";
 import { calculate } from "../lib/api";
 import { newLine, useWizardState } from "../lib/store";
@@ -56,11 +56,19 @@ export default function Wizard() {
   if (step === "results" && state.results && state.workload) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex items-center justify-between gap-4">
           <button onClick={() => setStep("input")} className="flex items-center gap-1 text-sm text-muted hover:text-ink">
             <ArrowLeft className="h-4 w-4" /> Edit workload
           </button>
-          <Button variant="ghost" size="sm" onClick={startOver}>Start over</Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            className="shrink-0 whitespace-nowrap bg-[#c92e53] font-semibold text-white hover:bg-[#b92345]"
+            onClick={startOver}
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" /> Start over
+          </Button>
         </div>
         <Results report={state.results} workload={state.workload} />
       </div>
