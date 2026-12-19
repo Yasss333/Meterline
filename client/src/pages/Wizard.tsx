@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Calculator, Info, RotateCcw } from "lucide-react";
-import { importUsageCsv, type IntakeResult } from "@meterline/shared";
+import { type IntakeResult } from "@meterline/shared";
 import { calculate } from "../lib/api";
 import { newLine, useWizardState } from "../lib/store";
 import { IntakeBox } from "../components/IntakeBox";
@@ -87,25 +87,11 @@ export default function Wizard() {
       </header>
 
       <div className="space-y-6">
-        <IntakeBox onParsed={handleParsed} />
-        <details className="rounded-xl border border-line bg-white p-5">
-          <summary className="font-semibold">Import monthly usage CSV</summary>
-          <p className="my-3 text-sm text-muted">Use one month of usage with model, request count, input tokens, and output tokens columns. Import replaces the current workload. Review task and quality settings afterward.</p>
-          <input type="file" accept=".csv,text/csv" aria-label="Monthly usage CSV" onChange={async (event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = "";
-            if (!file) return;
-            try {
-              if (file.size > 256_000) throw new Error("Choose a CSV under 256 KB.");
-              const next = importUsageCsv(await file.text());
-              update({ workload: next, results: null, inferred: [] });
-              setCalcError(null);
-              setIntakeNote(`Imported ${next.lines.length} workload line(s). Review the estimates before calculating.`);
-            } catch (error) {
-              setIntakeNote(error instanceof Error ? error.message : "Could not import this CSV.");
-            }
-          }} />
-        </details>
+        <IntakeBox onParsed={handleParsed} onImported={(next) => {
+          update({ workload: next, results: null, inferred: [] });
+          setCalcError(null);
+          setIntakeNote(`Imported ${next.lines.length} workload line(s). Review the estimates before calculating.`);
+        }} />
 
         {intakeNote && (
           <div className="flex items-start gap-2 rounded-lg border border-line bg-white px-4 py-3 text-sm text-ink">
@@ -153,7 +139,7 @@ export default function Wizard() {
         </div>
 
         <footer className="pb-10 text-center text-xs text-muted">
-          Calibarate · Free to use · No login · Prices from official provider pages · Savings are estimates
+          Calibrate · Free to use · No login · Prices from official provider pages · Savings are estimates
         </footer>
       </div>
     </div>
