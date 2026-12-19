@@ -46,7 +46,7 @@ const LEVER_META: { key: keyof CostReport["leverTotals"]; label: string; icon: L
   { key: "committedCapacity", label: "Committed capacity (−20%)", icon: Layers, color: "#b57c25" },
 ];
 
-export function Results({ report, workload, readOnly = false }: { report: CostReport; workload: Workload; readOnly?: boolean }) {
+export function Results({ report, workload, readOnly = false, celebrateSavings = false }: { report: CostReport; workload: Workload; readOnly?: boolean; celebrateSavings?: boolean }) {
   const [email, setEmail] = useState("");
   const [priceAlerts, setPriceAlerts] = useState(false);
   const [requestCall, setRequestCall] = useState(false);
@@ -69,6 +69,7 @@ export function Results({ report, workload, readOnly = false }: { report: CostRe
   );
 
   const highSavings = report.totals.savingsMonthly > 1000;
+  const showConfetti = celebrateSavings && !readOnly && Math.round(report.totals.savingsMonthly) > 0;
 
   const submitLead = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,12 +111,19 @@ export function Results({ report, workload, readOnly = false }: { report: CostRe
           <div className="text-xs uppercase tracking-wide text-muted">Optimized</div>
           <div className="mt-1 text-3xl font-bold text-positive">{fmt(report.totals.optimizedMonthly)}<span className="text-base text-muted">/mo</span></div>
         </Card>
-        <Card className="border-line bg-positive/5">
-          <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-positive">
-            <PiggyBank className="h-3.5 w-3.5" /> Savings
+        <Card className="relative overflow-hidden border-line bg-positive/5">
+          {showConfetti && (
+            <span className="cal-savings-confetti" aria-hidden="true">
+              {Array.from({ length: 9 }, (_, index) => <span key={index} />)}
+            </span>
+          )}
+          <div className="relative z-10">
+            <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-positive">
+              <PiggyBank className="h-3.5 w-3.5" /> Savings
+            </div>
+            <div className="mt-1 text-3xl font-bold text-positive">{fmt(report.totals.savingsMonthly)}<span className="text-base text-muted">/mo</span></div>
+            <div className="text-xs text-muted">{fmt(report.totals.savingsAnnual)}/yr · {Math.round(report.totals.savingsPct)}%</div>
           </div>
-          <div className="mt-1 text-3xl font-bold text-positive">{fmt(report.totals.savingsMonthly)}<span className="text-base text-muted">/mo</span></div>
-          <div className="text-xs text-muted">{fmt(report.totals.savingsAnnual)}/yr · {Math.round(report.totals.savingsPct)}%</div>
         </Card>
       </div>
 

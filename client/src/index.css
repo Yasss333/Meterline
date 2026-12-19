@@ -18,3 +18,43 @@
 
 body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
 button:not(:disabled), summary { cursor: pointer; }
+
+/* A small, one-shot celebration confined to the savings card. */
+.cal-savings-confetti {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  width: 80px;
+  height: 72px;
+  pointer-events: none;
+  overflow: hidden;
+}
+.cal-savings-confetti > span {
+  position: absolute;
+  left: 64%;
+  top: 50%;
+  width: 5px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--confetti-color);
+  opacity: 0;
+  animation: cal-savings-pop 850ms cubic-bezier(.15,.7,.3,1) var(--confetti-delay, 0ms) both;
+}
+.cal-savings-confetti > span:nth-child(1) { --confetti-x: -38px; --confetti-y: -26px; --confetti-spin: -100deg; --confetti-color: #ff3c64; }
+.cal-savings-confetti > span:nth-child(2) { --confetti-x: -17px; --confetti-y: -30px; --confetti-spin: 105deg; --confetti-color: #39866b; --confetti-delay: 30ms; }
+.cal-savings-confetti > span:nth-child(3) { --confetti-x: 5px; --confetti-y: -28px; --confetti-spin: 145deg; --confetti-color: #2366b9; --confetti-delay: 60ms; }
+.cal-savings-confetti > span:nth-child(4) { --confetti-x: 20px; --confetti-y: -12px; --confetti-spin: -75deg; --confetti-color: #ff3c64; --confetti-delay: 20ms; }
+.cal-savings-confetti > span:nth-child(5) { --confetti-x: -44px; --confetti-y: -5px; --confetti-spin: 90deg; --confetti-color: #2366b9; --confetti-delay: 55ms; }
+.cal-savings-confetti > span:nth-child(6) { --confetti-x: -30px; --confetti-y: 17px; --confetti-spin: -150deg; --confetti-color: #39866b; --confetti-delay: 90ms; }
+.cal-savings-confetti > span:nth-child(7) { --confetti-x: 17px; --confetti-y: 13px; --confetti-spin: 130deg; --confetti-color: #39866b; --confetti-delay: 45ms; }
+.cal-savings-confetti > span:nth-child(8) { --confetti-x: -7px; --confetti-y: 24px; --confetti-spin: -110deg; --confetti-color: #ff3c64; --confetti-delay: 70ms; }
+.cal-savings-confetti > span:nth-child(9) { --confetti-x: -22px; --confetti-y: 1px; --confetti-spin: 180deg; --confetti-color: #2366b9; --confetti-delay: 100ms; }
+@keyframes cal-savings-pop {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.25); }
+  18% { opacity: .85; }
+  60% { opacity: .65; }
+  100% { opacity: 0; transform: translate(var(--confetti-x), var(--confetti-y)) rotate(var(--confetti-spin)) scale(.7); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal-savings-confetti { display: none; }
+}

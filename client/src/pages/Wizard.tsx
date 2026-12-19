@@ -14,6 +14,7 @@ export default function Wizard() {
   const { state, update, reset } = useWizardState();
   const [step, setStep] = useState<Step>(state.results ? "results" : "input");
   const [calculating, setCalculating] = useState(false);
+  const [celebrateSavings, setCelebrateSavings] = useState(false);
   const [parsing, setParsing] = useState(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const [calcError, setCalcError] = useState<string | null>(null);
@@ -45,6 +46,7 @@ export default function Wizard() {
     try {
       const report = await calculate(workload);
       update({ workload, results: report });
+      setCelebrateSavings(true);
       setStep("results");
       window.scrollTo({ top: 0 });
     } catch (err) {
@@ -56,6 +58,7 @@ export default function Wizard() {
 
   const startOver = () => {
     reset();
+    setCelebrateSavings(false);
     setStep("input");
     setIntakeNote(null);
   };
@@ -64,7 +67,7 @@ export default function Wizard() {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <button onClick={() => setStep("input")} className="flex items-center gap-1 text-sm text-muted hover:text-ink">
+          <button onClick={() => { setCelebrateSavings(false); setStep("input"); }} className="flex items-center gap-1 text-sm text-muted hover:text-ink">
             <ArrowLeft className="h-4 w-4" /> Edit workload
           </button>
           <Button
@@ -77,7 +80,7 @@ export default function Wizard() {
             <RotateCcw className="h-4 w-4" aria-hidden="true" /> Start over
           </Button>
         </div>
-        <Results report={state.results} workload={state.workload} />
+        <Results report={state.results} workload={state.workload} celebrateSavings={celebrateSavings} />
       </div>
     );
   }
