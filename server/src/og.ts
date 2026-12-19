@@ -26,85 +26,37 @@ function fmtUsd(n: number): string {
     : `$${Math.round(n).toLocaleString()}`;
 }
 
-/** 1200x630 dynamic OG image showing the savings figure. */
+/** Branded, dynamic 1200x630 social preview. */
 export async function renderOgImage(report: CostReport): Promise<Buffer> {
+  const h = React.createElement;
   const savings = report.totals.savingsMonthly;
-  const annual = report.totals.savingsAnnual;
-  const pct = Math.round(report.totals.savingsPct);
   const current = report.totals.currentMonthly;
-
-  const element = React.createElement(
-    "div",
-    {
-      style: {
-        width: "1200px",
-        height: "630px",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        padding: "64px",
-        background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%)",
-        color: "#f8fafc",
-        fontFamily: "Inter",
-      },
-    },
-    React.createElement(
-      "div",
-      { style: { display: "flex", alignItems: "center", gap: "16px" } },
-      React.createElement(
-        "div",
-        {
-          style: {
-            width: "56px",
-            height: "56px",
-            borderRadius: "14px",
-            background: "#6366f1",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: "30px",
-            fontWeight: 700,
-          },
-        },
-        "M",
-      ),
-      React.createElement(
-        "div",
-        { style: { fontSize: "34px", fontWeight: 700, letterSpacing: "-0.5px" } },
-        "Meterline — LLM Cost Optimizer",
-      ),
-    ),
-    React.createElement(
-      "div",
-      { style: { display: "flex", flexDirection: "column", gap: "24px" } },
-      React.createElement(
-        "div",
-        { style: { fontSize: "88px", fontWeight: 700, letterSpacing: "-2px", lineHeight: 1 } },
-        `${fmtUsd(savings)}/mo`,
-      ),
-      React.createElement(
-        "div",
-        { style: { fontSize: "34px", color: "#c7d2fe", lineHeight: 1.3 } },
-        `in reachable savings — ${pct}% off a ${fmtUsd(current)}/mo LLM bill (${fmtUsd(annual)}/yr)`,
-      ),
-    ),
-    React.createElement(
-      "div",
-      { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-end" } },
-      React.createElement(
-        "div",
-        { style: { fontSize: "26px", color: "#94a3b8" } },
-        "Free tool · no login · 2 minutes",
-      ),
-      React.createElement(
-        "div",
-        { style: { fontSize: "26px", color: "#a5b4fc", fontWeight: 700 } },
-        "meterline.app",
-      ),
-    ),
-  );
-
+  const optimized = report.totals.optimizedMonthly;
+  const pct = Math.round(report.totals.savingsPct);
+  const ratio = current > 0 ? Math.max(0, Math.min(1, optimized / current)) : 0;
+  const logo = h("svg", {width: 44, height: 44, viewBox: "0 0 24 24", fill: "none", stroke: "#ff3c64", strokeWidth: 2, strokeLinecap: "round"}, h("path", {d: "M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"}));
+  const bar = (label: string, value: number, fraction: number, color: string) =>
+    h("div", {style:{display:"flex",flexDirection:"column",gap:10}},
+      h("div",{style:{display:"flex",justifyContent:"space-between",fontSize:24}},label,fmtUsd(value)),
+      h("div",{style:{display:"flex",height:18,background:"#e4e8df",borderRadius:9}},
+        h("div",{style:{width:Math.round(fraction*100)+"%",height:18,background:color,borderRadius:9}})));
+  const element = h("div",{style:{width:1200,height:630,display:"flex",flexDirection:"column",padding:48,background:"#fafaf2",color:"#103b46",fontFamily:"Inter",justifyContent:"space-between"}},
+    h("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between"}},
+      h("div",{style:{display:"flex",alignItems:"center",gap:12,fontSize:34,fontWeight:700}},logo,"Calibrate"),
+      h("div",{style:{display:"flex",fontSize:20,color:"#536567"}},"LLM COST REPORT")),
+    h("div",{style:{display:"flex",alignItems:"center",gap:40}},
+      h("div",{style:{display:"flex",flexDirection:"column",width:540,gap:12}},
+        h("div",{style:{fontSize:24,color:"#2366b9",fontWeight:700}},"BIG IDEAS. SMALLER AI BILLS."),
+        h("div",{style:{fontSize:82,fontWeight:700,letterSpacing:-3,color:"#276440"}},fmtUsd(savings)+"/mo"),
+        h("div",{style:{fontSize:30}},"Estimated monthly savings"),
+        h("div",{style:{fontSize:24,color:"#536567"}},fmtUsd(report.totals.savingsAnnual)+" potential savings per year")),
+      h("div",{style:{display:"flex",flexDirection:"column",width:524,background:"#ffffff",border:"1px solid #dce0d6",borderRadius:24,padding:30,gap:24}},
+        h("div",{style:{display:"flex",fontSize:36,fontWeight:700,color:"#276440"}},pct+"% estimated reduction"),
+        bar("Current spend",current,1,"#103b46"),
+        bar("Optimized spend",optimized,ratio,"#ff3c64"))),
+    h("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",borderTop:"1px solid #dce0d6",paddingTop:22}},
+      h("div",{style:{fontSize:23,color:"#536567"}},"Free analysis · No login required"),
+      h("div",{style:{display:"flex",background:"#103b46",color:"#ffffff",borderRadius:40,padding:"16px 28px",fontSize:24,fontWeight:700}},"Explore the report →")));
   const svg = await satori(element, { width: 1200, height: 630, fonts });
-  const resvg = new Resvg(svg, { fitTo: { mode: "width", value: 1200 } });
-  return Buffer.from(resvg.render().asPng());
+  return Buffer.from(new Resvg(svg, {fitTo:{mode:"width",value:1200}}).render().asPng());
 }
