@@ -12,17 +12,17 @@ Calibarate estimates LLM API costs and shows engineering teams where model selec
 | --- | --- | --- |
 | [<img src="docs/screenshots/landing-preview.jpg" alt="Calibarate landing page and savings preview" width="240">](docs/screenshots/landing-mobile.webp) | [<img src="docs/screenshots/calculator-preview.jpg" alt="Calculator with plain-English intake and editable workloads" width="240">](docs/screenshots/calculator-mobile.webp) | [<img src="docs/screenshots/report-preview.jpg" alt="Shared Calibarate report with spend and savings estimates" width="240">](docs/screenshots/report-mobile.webp) |
 
-## Lighthouse mobile baseline
+## Lighthouse mobile audit
 
-Measured on December 19, 2026 with Lighthouse 13.9.1, default simulated mobile settings, and one navigation run per URL. The assignment targets Performance ≥85, Accessibility ≥90, and Best Practices ≥90.
+Measured on the live site on December 19, 2026 with Lighthouse 13.9.1, default simulated mobile settings, and one navigation run per URL in each round. The assignment targets Performance ≥85, Accessibility ≥90, and Best Practices ≥90.
 
-| Page | Performance | Accessibility | Best Practices | SEO |
-| --- | ---: | ---: | ---: | ---: |
-| [Landing page](docs/lighthouse/landing.html) | 75 | 95 | 100 | 100 |
-| [Workload calculator](docs/lighthouse/calculator.html) | 78 | 98 | 100 | 100 |
-| [Public sample report](docs/lighthouse/report.html) | 99 | 100 | 96 | 100 |
+| Page | Performance before → after | Accessibility | Best Practices | SEO | Reports |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Landing page | 75 → 89 | 95 | 100 | 100 | [Before](docs/lighthouse/landing.html) · [After](docs/lighthouse/landing-optimized.html) |
+| Workload calculator | 78 → 91 | 98 | 100 | 100 | [Before](docs/lighthouse/calculator.html) · [After](docs/lighthouse/calculator-optimized.html) |
+| Public sample report | 99 → 97 | 100 | 96 | 100 | [Before](docs/lighthouse/report.html) · [After](docs/lighthouse/report-optimized.html) |
 
-The landing page and calculator miss the performance target. Total Blocking Time was 1,170 ms and 1,030 ms, respectively. The public report meets all three targets. Each report link contains the original Lighthouse audit.
+The frontend loads each route on demand and defers results code until calculation. The results breakdown uses lightweight bars with visible amounts, and analytics starts on first interaction. Landing-page Total Blocking Time fell from 1,170 ms to 390 ms and calculator blocking fell from 1,030 ms to 360 ms. These are lab measurements and can vary between runs.
 
 ## Quick start
 
