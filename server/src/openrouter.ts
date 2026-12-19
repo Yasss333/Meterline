@@ -39,7 +39,7 @@ export function buildIntakeUserPrompt(text: string): string {
   return `Describe the workload to parse:\n"""\n${text}\n"""`;
 }
 
-const INTAKE_MODELS = ["openrouter/free"] as const;
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const ZERO_PRICE = { prompt: 0, completion: 0, request: 0 };
 
@@ -49,31 +49,36 @@ function manualFallback(reason: string): IntakeResult {
 
 export class OpenRouterIntakeClient {
   constructor(
-    private readonly apiKey = config.openRouterApiKey,
-    private readonly localGroq = false,
+    private readonly openRouterKey = config.openRouterApiKey,
+    private readonly groqKey = "",
   ) {}
 
   async parse(text: string): Promise<IntakeResult> {
-    if (!this.apiKey) {
+    const candidates = [
+      { url: GROQ_URL, key: this.groqKey, model: "openai/gpt-oss-20b" },
+      { url: OPENROUTER_URL, key: this.openRouterKey, model: "openrouter/free" },
+      { url: OPENROUTER_URL, key: this.openRouterKey, model: "meta-llama/llama-3.3-70b-instruct:free" },
+    ].filter(({ key }) => key);
+    if (!candidates.length) {
       return manualFallback("AI intake is not configured. You can enter your workload manually.");
     }
 
     const deadline = AbortSignal.timeout(36_000);
-    const models = this.localGroq ? ["openai/gpt-oss-20b"] : INTAKE_MODELS;
-    for (const [attempt, model] of models.entries()) {
+    let quotaReached = false;
+    for (const { url, key, model } of candidates) {
       if (deadline.aborted) break;
       try { if (!await reserveLlm()) return manualFallback("Daily AI limit reached. Enter your workload manually or import CSV."); } catch { return manualFallback("AI usage protection unavailable. Enter your workload manually."); }
       try {
-        const response = await fetch(this.localGroq ? "https://api.groq.com/openai/v1/chat/completions" : OPENROUTER_URL, {
+        const response = await fetch(url, {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${this.apiKey}`,
+            Authorization: `Bearer ${key}`,
             "Content-Type": "application/json",
           },
-          signal: AbortSignal.any([deadline, AbortSignal.timeout(18_000)]),
+          signal: AbortSignal.any([deadline, AbortSignal.timeout(11_000)]),
           body: JSON.stringify({
             model,
-            ...(this.localGroq
+            ...(url === GROQ_URL
               ? { max_completion_tokens: 2000, reasoning_effort: "low" }
               : { max_tokens: 2000, provider: { require_parameters: true, max_price: ZERO_PRICE } }),
             response_format: { type: "json_object" },
@@ -84,11 +89,10 @@ export class OpenRouterIntakeClient {
           }),
         });
 
-        if (response.status === 429) return manualFallback("AI intake is busy or has reached its free quota. You can enter your workload manually.");
         if (!response.ok) {
-          console.warn("OpenRouter intake request rejected", { status: response.status, attempt: attempt + 1 });
-          if (attempt === 0 && (response.status === 404 || response.status >= 500)) continue;
-          return manualFallback("AI intake is temporarily unavailable. You can enter your workload manually.");
+          quotaReached ||= response.status === 429;
+          console.warn("AI intake request rejected", { model, status: response.status });
+          continue;
         }
 
         const completion = (await response.json()) as {
@@ -121,6 +125,7 @@ export class OpenRouterIntakeClient {
           return Boolean(line && match?.[2] && Object.hasOwn(line, match[2]));
         });
 
+        console.info("AI intake succeeded", { model });
         return {
           workload: { lines },
           inferred,
@@ -128,10 +133,12 @@ export class OpenRouterIntakeClient {
           usedLlm: true,
         };
       } catch (error) {
-        console.warn("OpenRouter intake fallback", { attempt: attempt + 1, kind: error instanceof Error ? error.name : "UnknownError" });
+        console.warn("AI intake fallback", { model, kind: error instanceof Error ? error.name : "UnknownError" });
       }
     }
-    return manualFallback("AI intake timed out or returned invalid data. You can enter your workload manually.");
+    return manualFallback(quotaReached
+      ? "AI intake is busy or has reached its free quota. You can enter your workload manually."
+      : "AI intake is temporarily unavailable, timed out, or returned invalid data. You can enter your workload manually.");
   }
 }
 

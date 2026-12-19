@@ -34,7 +34,7 @@ npm run build -w shared
 npm run dev:server
 ```
 
-Run `npm run dev:client` in a second terminal and open [the local app](http://localhost:5173). Manual calculation works without a provider key. Set `OPENROUTER_API_KEY` for AI intake, or use `AI_INTAKE_PROVIDER=groq` with `GROQ_API_KEY` for a local Groq test. Run `npm test`, `npm run typecheck`, and `npm run lint` from the root.
+Run `npm run dev:client` in a second terminal and open [the local app](http://localhost:5173). Manual calculation works without a provider key. Set `GROQ_API_KEY` for primary AI intake and `OPENROUTER_API_KEY` for fallback. Run `npm test`, `npm run typecheck`, and `npm run lint` from the root.
 
 ## Deploy
 
@@ -80,11 +80,11 @@ Google Tag Manager container `GTM-NJ6Q6Z4H` loads on the first pointer, keyboard
 | `PORT`, `NODE_ENV` | Server runtime |
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Neon storage and migration |
 | `OPENROUTER_API_KEY` | Server-only free intake/comparison |
-| `AI_INTAKE_PROVIDER`, `GROQ_API_KEY` | Optional local Groq intake test |
+| `GROQ_API_KEY` | Server-only primary intake |
 | `EMAIL_TRANSPORT`, `RESEND_API_KEY`, `EMAIL_FROM` | Email provider and verified sender |
 | `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` | Optional local SMTP |
 | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | Optional Gmail HTTPS API |
 | `CLIENT_ORIGIN`, `PUBLIC_BASE_URL`, `SERVER_PUBLIC_URL` | CORS and public links |
 | `VITE_API_URL` | Public frontend API base URL (not a secret) |
 
-Production inference uses OpenRouter with zero-price routing. Keep provider keys in the backend environment.
+Production intake tries Groq GPT-OSS 20B, OpenRouter Free, then Llama 3.3 70B Free on OpenRouter. Both OpenRouter attempts require zero-price routes. Keep provider keys in the backend environment.

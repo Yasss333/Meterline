@@ -1,6 +1,6 @@
 # Prompts
 
-Intake uses OpenRouter’s dynamic `openrouter/free` model router. Requests have a 36-second overall deadline and require zero-priced input, output, and per-request fees. Rate limits, unavailable providers, and invalid JSON fall back to manual entry.
+Intake tries Groq GPT-OSS 20B, OpenRouter Free, then OpenRouter Llama 3.3 70B Free. OpenRouter attempts constrain input, output and per-request fees to zero. Attempts time out after 11 seconds with a 36-second overall deadline. Rate limits, unavailable providers and invalid JSON advance to the next model, then manual entry.
 
 ## System prompt
 

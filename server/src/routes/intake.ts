@@ -5,12 +5,7 @@ import { z } from "zod";
 import { OpenRouterIntakeClient, runSpotCheck } from "../openrouter.js";
 
 export const intakeRouter = Router();
-// Explicit local test mode. Hosted intake keeps OpenRouter's zero-price routing.
-const localGroq = process.env.NODE_ENV !== "production" && process.env.RENDER !== "true" &&
-  process.env.AI_INTAKE_PROVIDER === "groq";
-const client = localGroq
-  ? new OpenRouterIntakeClient(process.env.GROQ_API_KEY ?? "", true)
-  : new OpenRouterIntakeClient();
+const client = new OpenRouterIntakeClient(undefined, process.env.GROQ_API_KEY?.trim());
 
 // Limit use of the shared free inference quota.
 const intakeLimiter = ipLimit("intake", 10, "AI intake limit reached. Try next hour or enter your workload manually.");

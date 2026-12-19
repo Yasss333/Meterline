@@ -45,7 +45,7 @@ test("rejects an invalid completion and keeps the manual fallback", async () => 
   vi.stubGlobal("fetch", fetchMock);
   const result = await new OpenRouterIntakeClient("test-key").parse("A test support workload.");
   expect(result.usedLlm).toBe(false);
-  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
 });
 
 test("disabled AI returns manual fallback without calling a provider", async () => {
@@ -62,3 +62,30 @@ test("provider timeout never returns a partial workload", async () => {
   expect(result).toMatchObject({ usedLlm: false, workload: null, fallbackReason: expect.stringContaining("timed out") });
 });
 
+
+test("tries Groq first, then the free router, then the pinned Llama model", async () => {
+  const model = MODELS[0]!;
+  const line = {
+    provider: model.provider, model: model.id, requestsPerMonth: 1000,
+    avgInputTokens: 100, avgOutputTokens: 50, taskType: "chat",
+    qualityRequirement: "good_enough", cacheablePrefixShare: 0, batchableShare: 0,
+  };
+  const fetchMock = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(new Response(null, { status: 429 }))
+    .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: "{}" } }] }))
+    .mockResolvedValueOnce(Response.json({
+      choices: [{ message: { content: JSON.stringify({ lines: [line], summary: "Support workload", inferred: [] }) } }],
+    }));
+  vi.stubGlobal("fetch", fetchMock);
+  const result = await new OpenRouterIntakeClient("router-key", "groq-key").parse("A test support workload.");
+  expect(result.usedLlm).toBe(true);
+  expect(fetchMock.mock.calls.map(([url, request]) => [
+    String(url),
+    JSON.parse(String(request?.body)).model,
+    new Headers(request?.headers).get("Authorization"),
+  ])).toEqual([
+    ["https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-20b", "Bearer groq-key"],
+    ["https://openrouter.ai/api/v1/chat/completions", "openrouter/free", "Bearer router-key"],
+    ["https://openrouter.ai/api/v1/chat/completions", "meta-llama/llama-3.3-70b-instruct:free", "Bearer router-key"],
+  ]);
+});
