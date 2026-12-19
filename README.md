@@ -87,4 +87,4 @@ Google Tag Manager container `GTM-NJ6Q6Z4H` loads on the first pointer, keyboard
 | `CLIENT_ORIGIN`, `PUBLIC_BASE_URL`, `SERVER_PUBLIC_URL` | CORS and public links |
 | `VITE_API_URL` | Public frontend API base URL (not a secret) |
 
-Production intake tries Groq GPT-OSS 20B, OpenRouter Free, then Llama 3.3 70B Free on OpenRouter. Both OpenRouter attempts require zero-price routes. Keep provider keys in the backend environment.
+Production intake tries Groq GPT-OSS 20B, OpenRouter Free, then Llama 3.1 8B on OpenRouter. The general OpenRouter fallback requires zero-price routes. The pinned Llama fallback has a separate price ceiling. Keep provider keys in the backend environment.

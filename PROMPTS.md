@@ -1,6 +1,6 @@
 # Prompts
 
-Intake tries Groq GPT-OSS 20B, OpenRouter Free, then OpenRouter Llama 3.3 70B Free. Groq uses strict JSON-schema output with catalog model IDs enforced during generation. The server validates every response and aligns inference notes with the validated field values. OpenRouter attempts constrain input, output and per-request fees to zero. Attempts time out after 11 seconds with a 36-second overall deadline. Rate limits, unavailable providers and invalid JSON advance to the next model, then manual entry.
+Intake tries Groq GPT-OSS 20B, OpenRouter Free, then OpenRouter Llama 3.1 8B. Groq uses strict JSON-schema output with catalog model IDs enforced during generation. The server validates every response and aligns inference notes with the validated field values. The OpenRouter Free attempt constrains input, output and per-request fees to zero. The pinned Llama fallback uses a price ceiling documented in SECURITY.md. Attempts time out after 11 seconds with a 36-second overall deadline. Rate limits, unavailable providers and invalid JSON advance to the next model, then manual entry.
 
 ## System prompt
 

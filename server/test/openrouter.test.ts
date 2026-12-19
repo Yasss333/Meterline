@@ -86,6 +86,6 @@ test("tries Groq first, then the free router, then the pinned Llama model", asyn
   ])).toEqual([
     ["https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-20b", "Bearer groq-key"],
     ["https://openrouter.ai/api/v1/chat/completions", "openrouter/free", "Bearer router-key"],
-    ["https://openrouter.ai/api/v1/chat/completions", "meta-llama/llama-3.3-70b-instruct:free", "Bearer router-key"],
+    ["https://openrouter.ai/api/v1/chat/completions", "meta-llama/llama-3.1-8b-instruct", "Bearer router-key"],
   ]);
 });

@@ -44,6 +44,8 @@ export function buildIntakeUserPrompt(text: string): string {
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const ZERO_PRICE = { prompt: 0, completion: 0, request: 0 };
+const LLAMA_MODEL = "meta-llama/llama-3.1-8b-instruct";
+const LLAMA_MAX_PRICE = { prompt: 0.10, completion: 0.20, request: 0 };
 
 const stringField = { type: "string" };
 const numberField = { type: "number" };
@@ -100,7 +102,7 @@ export class OpenRouterIntakeClient {
     const candidates = [
       { url: GROQ_URL, key: this.groqKey, model: "openai/gpt-oss-20b" },
       { url: OPENROUTER_URL, key: this.openRouterKey, model: "openrouter/free" },
-      { url: OPENROUTER_URL, key: this.openRouterKey, model: "meta-llama/llama-3.3-70b-instruct:free" },
+      { url: OPENROUTER_URL, key: this.openRouterKey, model: LLAMA_MODEL },
     ].filter(({ key }) => key);
     if (!candidates.length) {
       return manualFallback("AI intake is not configured. You can enter your workload manually.");
@@ -123,7 +125,7 @@ export class OpenRouterIntakeClient {
             model,
             ...(url === GROQ_URL
               ? { max_completion_tokens: 2000, reasoning_effort: "low" }
-              : { max_tokens: 2000, provider: { require_parameters: true, max_price: ZERO_PRICE } }),
+              : { max_tokens: 2000, provider: { require_parameters: true, max_price: model === LLAMA_MODEL ? LLAMA_MAX_PRICE : ZERO_PRICE } }),
             response_format: url === GROQ_URL ? GROQ_INTAKE_FORMAT : { type: "json_object" },
             messages: [
               { role: "system", content: INTAKE_SYSTEM_PROMPT },
