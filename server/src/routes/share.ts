@@ -210,3 +210,26 @@ function notFoundPage(): string {
 <div style="text-align:center"><h1>Report not found</h1><p>This link may have expired or never existed.</p>
 <a href="${esc(config.publicBaseUrl)}" style="color:#2366b9">Run a new analysis →</a></div></body></html>`;
 }
+
+shareRouter.get("/widget.js", (_req, res) => {
+  res.type("application/javascript").set("Cache-Control", "public, max-age=3600").send(`
+(function(){
+  var script = document.currentScript;
+  if (!script) return;
+  var frame = document.createElement("iframe");
+  frame.title = "Calibrate AI cost savings calculator";
+  frame.src = new URL("/widget", script.src).href;
+  frame.style.cssText = "width:100%;max-width:480px;height:420px;border:0;display:block";
+  frame.loading = "lazy";
+  script.insertAdjacentElement("afterend", frame);
+})();
+`);
+});
+
+shareRouter.get("/widget", (_req, res) => {
+  res.type("html").send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calibrate savings calculator</title><style>
+  *{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#103b46}main{background:#fafaf2;border:1px solid #dce0d6;border-radius:18px;padding:20px}h1{font-size:23px;margin:12px 0}label{display:block;margin:12px 0 5px}input{width:100%;accent-color:#ff3c64}input[type=number]{padding:9px;border:1px solid #aab9b9;border-radius:8px;font:inherit}output{display:block;font-size:30px;font-weight:700;color:#276440}a{display:block;background:#103b46;color:white;text-align:center;padding:12px;border-radius:30px;text-decoration:none;margin-top:12px}small{display:block;color:#536567;margin-top:8px}
+  </style></head><body><main><strong>Calibrate</strong><h1>How much could you save on AI?</h1><label for="spend">Monthly AI spend (USD)</label><input id="spend" type="number" min="0" max="1000000000" value="1000"><label for="rate">Assumed reduction: <span id="pct">35</span>%</label><input id="rate" type="range" min="0" max="80" step="5" value="35"><small>Illustrative annual savings</small><output id="savings" aria-live="polite">$4,200</output><a href="${esc(config.publicBaseUrl)}" target="_blank" rel="noopener noreferrer">Run a detailed analysis</a><small>Scenario estimate, not a model recommendation. Powered by Calibrate.</small></main><script>
+  const spend=document.getElementById("spend"),rate=document.getElementById("rate");function update(){document.getElementById("pct").textContent=rate.value;document.getElementById("savings").textContent=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(Math.min(1e9,Math.max(0,Number(spend.value)||0))*Number(rate.value)*0.12)}spend.addEventListener("input",update);rate.addEventListener("input",update);update();
+  </script></body></html>`);
+});

@@ -1,9 +1,15 @@
 # Launch post draft
 
-**Big ideas. Smaller AI bills.**
+**Introducing Calibrate: your AI spend, recalibrated.**
 
-Calibarate helps teams find where their LLM budget goes. Enter a workload, compare viable model options, and see what caching, batching, or routing might save. You can share the results with your team.
+Using LLMs in production? Your model choices, caching strategy and batch workloads could be costing more than necessary.
 
-It is free to use and the calculator requires no login. Recommendations are estimates. Validate quality and latency on your own workload before switching.
+Calibrate is a free LLM cost optimizer. Describe your workload, import a CSV or enter your usage manually. Get a breakdown of estimated savings across model selection, caching, batching, routing and committed capacity.
 
-Try Calibarate: [insert verified frontend URL before publishing]
+Compare options, review assumptions and share a public report without exposing your email or company name.
+
+Estimates are not guarantees; validate quality before switching models.
+
+Try Calibrate: [insert verified production URL]
+
+Bloggers can also embed a lightweight savings calculator in their posts. [insert embed documentation URL]
