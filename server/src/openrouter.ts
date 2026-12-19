@@ -1,6 +1,8 @@
 import {
   IntakeOutputSchema,
   MODELS,
+  QUALITY_REQUIREMENTS,
+  TASK_TYPES,
   type IntakeResult,
 } from "@meterline/shared";
 import { config } from "./config.js";
@@ -43,6 +45,47 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const ZERO_PRICE = { prompt: 0, completion: 0, request: 0 };
 
+const stringField = { type: "string" };
+const numberField = { type: "number" };
+const integerField = { type: "integer" };
+
+function requiredObject(properties: Record<string, object>) {
+  return { type: "object", properties, required: Object.keys(properties), additionalProperties: false };
+}
+
+const GROQ_INTAKE_FORMAT = {
+  type: "json_schema",
+  json_schema: {
+    name: "workload_intake",
+    strict: true,
+    schema: requiredObject({
+      lines: {
+        type: "array",
+        items: requiredObject({
+          provider: stringField,
+          model: { type: "string", enum: MODELS.map(({ id }) => id) },
+          requestsPerMonth: integerField,
+          avgInputTokens: integerField,
+          avgOutputTokens: integerField,
+          taskType: { type: "string", enum: TASK_TYPES },
+          qualityRequirement: { type: "string", enum: QUALITY_REQUIREMENTS },
+          cacheablePrefixShare: numberField,
+          batchableShare: numberField,
+        }),
+      },
+      summary: stringField,
+      inferred: {
+        type: "array",
+        items: requiredObject({
+          field: stringField,
+          value: { anyOf: [stringField, numberField] },
+          reason: stringField,
+        }),
+      },
+    }),
+  },
+};
+
 function manualFallback(reason: string): IntakeResult {
   return { workload: null, inferred: [], summary: "", usedLlm: false, fallbackReason: reason };
 }
@@ -81,7 +124,7 @@ export class OpenRouterIntakeClient {
             ...(url === GROQ_URL
               ? { max_completion_tokens: 2000, reasoning_effort: "low" }
               : { max_tokens: 2000, provider: { require_parameters: true, max_price: ZERO_PRICE } }),
-            response_format: { type: "json_object" },
+            response_format: url === GROQ_URL ? GROQ_INTAKE_FORMAT : { type: "json_object" },
             messages: [
               { role: "system", content: INTAKE_SYSTEM_PROMPT },
               { role: "user", content: buildIntakeUserPrompt(text) },
@@ -105,30 +148,36 @@ export class OpenRouterIntakeClient {
           inferred?: { field: string; value: unknown }[];
         } | null;
         if (raw && Array.isArray(raw.lines)) {
-          for (const [index, line] of raw.lines.entries()) {
+          for (const line of raw.lines) {
             if (!line || typeof line !== "object") continue;
             const entry = MODELS.find((candidate) => candidate.id === line.model);
-            if (!entry) continue;
-            line.provider = entry.provider;
-            if (Array.isArray(raw.inferred)) {
-              const note = raw.inferred.find((field) => field?.field === `lines.${index}.provider`);
-              if (note) note.value = entry.provider;
-            }
+            if (entry) line.provider = entry.provider;
+          }
+          if (Array.isArray(raw.inferred)) {
+            const seen = new Set<string>();
+            raw.inferred = raw.inferred.filter((note) => {
+              if (typeof note?.field !== "string" || seen.has(note.field)) return false;
+              const match = /^lines\.(0|[1-9]\d*)\.([A-Za-z]+)$/.exec(note.field);
+              const line = match ? raw.lines?.[Number(match[1])] : undefined;
+              if (!line || !match?.[2] || !Object.hasOwn(line, match[2])) return false;
+              note.value = line[match[2] as keyof typeof line];
+              seen.add(note.field);
+              return true;
+            });
           }
         }
-        const parsed = IntakeOutputSchema.parse(raw);
+        const output = IntakeOutputSchema.safeParse(raw);
+        if (!output.success) {
+          console.warn("AI intake schema rejected", { model, codes: [...new Set(output.error.issues.map(({ code }) => code))] });
+          continue;
+        }
+        const parsed = output.data;
         const lines = parsed.lines.map((line, index) => ({ ...line, id: `line-${index + 1}` }));
-
-        const inferred = parsed.inferred.filter(({ field }) => {
-          const match = /^lines\.(\d+)\.([A-Za-z]+)$/.exec(field);
-          const line = match ? parsed.lines[Number(match[1])] : undefined;
-          return Boolean(line && match?.[2] && Object.hasOwn(line, match[2]));
-        });
 
         console.info("AI intake succeeded", { model });
         return {
           workload: { lines },
-          inferred,
+          inferred: parsed.inferred,
           summary: parsed.summary,
           usedLlm: true,
         };
