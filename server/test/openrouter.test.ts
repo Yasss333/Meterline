@@ -14,12 +14,13 @@ test("sends a bounded free-model request and returns validated workload lines", 
     qualityRequirement: "good_enough", cacheablePrefixShare: 0, batchableShare: 0,
   };
   const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
-    Response.json({ choices: [{ message: { content: JSON.stringify({ lines: [line] }) } }] }),
+    Response.json({ choices: [{ message: { content: JSON.stringify({ lines: [line], summary: "Support workload", inferred: [{ field: "lines.0.avgInputTokens", value: 1500, reason: "Estimated" }] }) } }] }),
   );
   vi.stubGlobal("fetch", fetchMock);
 
   const result = await new OpenRouterIntakeClient("test-key").parse("A test support workload.");
   expect(result.usedLlm).toBe(true);
+  expect(result.inferred).toEqual([{ field: "lines.0.avgInputTokens", value: 1500, reason: "Estimated" }]);
   expect(result.workload?.lines[0]).toMatchObject({ id: "line-1", model: model.id });
 
   const [url, request] = fetchMock.mock.calls[0]!;
@@ -45,4 +46,18 @@ test("retries an invalid completion once and keeps the manual fallback", async (
   const result = await new OpenRouterIntakeClient("test-key").parse("A test support workload.");
   expect(result.usedLlm).toBe(false);
   expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+test("disabled AI returns manual fallback without calling a provider", async () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  const result = await new OpenRouterIntakeClient("").parse("A test support workload.");
+  expect(result).toMatchObject({ usedLlm: false, workload: null, fallbackReason: expect.stringContaining("manually") });
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test("provider timeout never returns a partial workload", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("Timed out", "TimeoutError")));
+  const result = await new OpenRouterIntakeClient("test-key").parse("A test support workload.");
+  expect(result).toMatchObject({ usedLlm: false, workload: null, fallbackReason: expect.stringContaining("timed out") });
 });

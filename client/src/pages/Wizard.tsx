@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Calculator, Info, RotateCcw } from "lucide-react";
 import { type IntakeResult } from "@meterline/shared";
 import { calculate } from "../lib/api";
@@ -14,12 +14,17 @@ export default function Wizard() {
   const { state, update, reset } = useWizardState();
   const [step, setStep] = useState<Step>(state.results ? "results" : "input");
   const [calculating, setCalculating] = useState(false);
+  const [parsing, setParsing] = useState(false);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
   const [calcError, setCalcError] = useState<string | null>(null);
   const [intakeNote, setIntakeNote] = useState<string | null>(null);
 
   const workload = state.workload ?? { lines: [newLine()] };
 
+  const focusReview = () => requestAnimationFrame(() => reviewHeading.current?.focus());
+
   const handleParsed = (result: IntakeResult) => {
+    setCalcError(null);
     if (result.workload) {
       update({ workload: result.workload, results: null, inferred: result.inferred });
       setIntakeNote(
@@ -30,9 +35,11 @@ export default function Wizard() {
     } else {
       setIntakeNote(result.fallbackReason ?? "AI parsing unavailable — fill in the form manually.");
     }
+    focusReview();
   };
 
   const runCalculate = async () => {
+    if (parsing || calculating) return;
     setCalculating(true);
     setCalcError(null);
     try {
@@ -87,14 +94,18 @@ export default function Wizard() {
       </header>
 
       <div className="space-y-6">
-        <IntakeBox onParsed={handleParsed} onImported={(next) => {
+        <IntakeBox onParsed={handleParsed} onLoading={setParsing} disabled={calculating} onManual={() => {
+          setIntakeNote("Enter or edit your workload below. No AI is needed.");
+          focusReview();
+        }} onImported={(next) => {
           update({ workload: next, results: null, inferred: [] });
           setCalcError(null);
           setIntakeNote(`Imported ${next.lines.length} workload line(s). Review the estimates before calculating.`);
+          focusReview();
         }} />
 
         {intakeNote && (
-          <div className="flex items-start gap-2 rounded-lg border border-line bg-white px-4 py-3 text-sm text-ink">
+          <div role="status" className="flex items-start gap-2 rounded-lg border border-line bg-white px-4 py-3 text-sm text-ink">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
             <span>{intakeNote}</span>
           </div>
@@ -107,28 +118,32 @@ export default function Wizard() {
         )}
 
         <Card>
-          <h2 className="mb-1 text-lg font-semibold text-ink">Your workloads</h2>
+          <h2 ref={reviewHeading} tabIndex={-1} className="mb-1 text-lg font-semibold text-ink">Review your workloads</h2>
           <p className="mb-5 text-sm text-muted">
-            One line per model+task combination. Everything persists across reloads.
+            Check and edit every field, especially values marked Inferred. No savings are calculated until you select See my savings.
           </p>
+          <fieldset disabled={parsing || calculating}>
           <WorkloadForm workload={workload} inferred={state.inferred} onChange={(next) => {
-            const inferred = state.inferred.filter(({ field }) => {
+            const inferred = state.inferred.flatMap((item) => {
+              const { field } = item;
               const [, index, key] = /^lines\.(\d+)\.(\w+)$/.exec(field) ?? [];
-              if (index === undefined || key === undefined) return false;
+              if (index === undefined || key === undefined) return [];
               const oldLine = workload.lines[Number(index)];
-              const newLine = next.lines[Number(index)];
-              if (!oldLine || !newLine || oldLine.id !== newLine.id) return false;
+              const newIndex = oldLine ? next.lines.findIndex((line) => line.id === oldLine.id) : -1;
+              const newLine = next.lines[newIndex];
+              if (!oldLine || !newLine) return [];
               const fieldKey = key as keyof typeof oldLine;
-              return oldLine[fieldKey] === newLine[fieldKey];
+              return oldLine[fieldKey] === newLine[fieldKey] ? [{ ...item, field: `lines.${newIndex}.${key}` }] : [];
             });
             update({ workload: next, results: null, inferred });
           }} />
+          </fieldset>
         </Card>
 
         {calcError && <p className="text-sm text-danger">{calcError}</p>}
 
         <div className="flex justify-center pb-8">
-          <Button size="lg" onClick={runCalculate} disabled={calculating}>
+          <Button size="lg" onClick={runCalculate} disabled={parsing || calculating}>
             {calculating ? "Calculating…" : (
               <>
                 <Calculator className="h-5 w-5" /> See my savings

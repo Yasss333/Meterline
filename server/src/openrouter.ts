@@ -30,7 +30,7 @@ ${MODEL_CATALOG_FOR_PROMPT}
 - batchableShare: fraction of requests that can tolerate 24h latency (nightly jobs, backfills). 0 for real-time chat. Default 0 unless offline/batch work is implied.
 - requestsPerMonth: convert "40k chats a month" -> 40000. If volume is ambiguous, make a conservative estimate and record it in "inferred".
 - avgInputTokens / avgOutputTokens: estimate from prompt length hints; typical chat ~1500 in / 500 out; extraction ~3000 in / 150 out; summarisation ~8000 in / 600 out.
-- "inferred" lists every guessed value, with a short reason. Use a zero-based field path such as "lines.0.avgInputTokens".
+- "inferred" is required (use [] only if nothing was guessed). List every default, estimate, interpreted task or quality level, substituted model/provider, and unstated share; include the exact extracted value and a short reason. Use unique zero-based field paths such as "lines.0.avgInputTokens". Never treat an unstated value as user-provided.
 - "summary" is one sentence describing what you parsed.
 - Never invent providers or models outside the catalog. If unsure between two models, choose the cheaper one and note it in "inferred".`;
 
@@ -56,6 +56,7 @@ export class OpenRouterIntakeClient {
 
     const deadline = AbortSignal.timeout(36_000);
     for (const [attempt, model] of INTAKE_MODELS.entries()) {
+      if (deadline.aborted) break;
       try {
         const response = await fetch(OPENROUTER_URL, {
           method: "POST",
@@ -92,21 +93,9 @@ export class OpenRouterIntakeClient {
         const content = completion.choices?.[0]?.message?.content;
         if (typeof content !== "string") throw new Error("Missing JSON completion");
         const parsed = IntakeOutputSchema.parse(JSON.parse(content));
-        for (const line of parsed.lines) {
-          if (!MODELS.some((model) => model.id === line.model && model.provider === line.provider)) {
-            throw new Error("Model and provider must match the catalog");
-          }
-        }
-
-        const inferred = parsed.inferred.filter(({ field }) => {
-          const match = /^lines\.(\d+)\.([A-Za-z]+)$/.exec(field);
-          const line = match ? parsed.lines[Number(match[1])] : undefined;
-          return Boolean(line && match?.[2] && Object.hasOwn(line, match[2]));
-        });
-
         return {
           workload: { lines: parsed.lines.map((line, index) => ({ ...line, id: `line-${index + 1}` })) },
-          inferred,
+          inferred: parsed.inferred,
           summary: parsed.summary,
           usedLlm: true,
         };

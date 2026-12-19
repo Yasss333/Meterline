@@ -37,7 +37,7 @@ groq/qwen/qwen3.8-27b (Groq, Qwen 3.8 27B on Groq (preview))
 - batchableShare: fraction of requests that can tolerate 24h latency (nightly jobs, backfills). 0 for real-time chat. Default 0 unless offline/batch work is implied.
 - requestsPerMonth: convert "40k chats a month" -> 40000. If volume is ambiguous, make a conservative estimate and record it in "inferred".
 - avgInputTokens / avgOutputTokens: estimate from prompt length hints; typical chat ~1500 in / 500 out; extraction ~3000 in / 150 out; summarisation ~8000 in / 600 out.
-- "inferred" lists every guessed value, with a short reason. Use a zero-based field path such as "lines.0.avgInputTokens".
+- "inferred" is required (use [] only if nothing was guessed). List every default, estimate, interpreted task or quality level, substituted model/provider, and unstated share; include the exact extracted value and a short reason. Use unique zero-based field paths such as "lines.0.avgInputTokens". Never treat an unstated value as user-provided.
 - "summary" is one sentence describing what you parsed.
 - Never invent providers or models outside the catalog. If unsure between two models, choose the cheaper one and note it in "inferred".
 ```
@@ -54,6 +54,7 @@ Describe the workload to parse:
 ## Output schema
 
 ```ts
+import { getModel } from "./models.js";
 import { z } from "zod";
 import { QUALITY_REQUIREMENTS, SPEND_BANDS, TASK_TYPES } from "./types.js";
 
@@ -80,21 +81,69 @@ export const WorkloadSchema = z.object({
   lines: z.array(WorkloadLineSchema).min(1).max(10),
 });
 
+const InferredFieldSchema = z.object({
+  field: z.string().max(80),
+  value: z.union([z.string().max(200), z.number()]),
+  reason: z.string().max(300).optional(),
+}).strict();
+
+const InferredFieldsSchema = z.array(InferredFieldSchema).max(45);
+
+function validateInference(
+  lines: z.infer<typeof WorkloadLineInputSchema>[],
+  inferred: z.infer<typeof InferredFieldsSchema>,
+  ctx: z.RefinementCtx,
+) {
+  const seen = new Set<string>();
+  inferred.forEach(({ field, value }, index) => {
+    const match = /^lines\.(0|[1-9]\d*)\.([A-Za-z]+)$/.exec(field);
+    const line = match ? lines[Number(match[1])] : undefined;
+    const key = match?.[2] as keyof z.infer<typeof WorkloadLineInputSchema> | undefined;
+    if (!line || !key || !Object.hasOwn(WorkloadLineInputSchema.shape, key) || line[key] !== value || seen.has(field)) {
+      ctx.addIssue({ code: "custom", path: ["inferred", index], message: "Inferred fields must uniquely identify the extracted value." });
+    }
+    seen.add(field);
+  });
+}
+
 /** Shape the intake LLM is asked to return. The server assigns line ids. */
 export const IntakeOutputSchema = z.object({
-  lines: z.array(WorkloadLineInputSchema).min(1).max(5),
-  summary: z.string().max(1000).default(""),
-  inferred: z
-    .array(
-      z.object({
-        field: z.string().max(80),
-        value: z.union([z.string().max(200), z.number()]),
-        reason: z.string().max(300).optional(),
-      }),
-    )
-    .max(30)
-    .default([]),
+  lines: z.array(WorkloadLineInputSchema.strict()).min(1).max(5),
+  summary: z.string().max(1000),
+  inferred: InferredFieldsSchema,
+}).strict().superRefine(({ lines, inferred }, ctx) => {
+  lines.forEach((line, index) => {
+    if (getModel(line.model)?.provider !== line.provider) {
+      ctx.addIssue({ code: "custom", path: ["lines", index, "model"], message: "Choose a supported model for this provider." });
+    }
+  });
+  validateInference(lines, inferred, ctx);
+});
+
+export const CatalogWorkloadSchema = WorkloadSchema.superRefine(({ lines }, ctx) => {
+  lines.forEach((line, index) => {
+    if (getModel(line.model)?.provider !== line.provider) {
+      ctx.addIssue({ code: "custom", path: ["lines", index, "model"], message: "Choose a supported model for this provider." });
+    }
+  });
+});
+
+/** Validate the HTTP response too; an invalid response must never populate the form. */
+export const IntakeResultSchema = z.object({
+  workload: CatalogWorkloadSchema.nullable(),
+  inferred: InferredFieldsSchema,
+  summary: z.string().max(1000),
+  usedLlm: z.boolean(),
+  fallbackReason: z.string().max(500).optional(),
+}).superRefine(({ workload, inferred, usedLlm }, ctx) => {
+  if (usedLlm !== Boolean(workload) || (!workload && inferred.length > 0)) {
+    ctx.addIssue({ code: "custom", message: "Inconsistent intake response." });
+  }
+  if (workload) {
+    if (workload.lines.length > 5) ctx.addIssue({ code: "custom", path: ["workload", "lines"], message: "Too many extracted lines." });
+    validateInference(workload.lines, inferred, ctx);
+  }
 });
 ```
 
-Catalog constraints limit model selection to known entries. The inferred fields let users review estimates before calculating. Zod enforces types and bounds before results reach the editable form. Historical failed prompt iterations are pending a documented reproduction or contemporaneous notes.
+Catalog constraints limit model selection to known entries. The inferred fields let users review estimates before calculating. Zod enforces types, catalog membership, bounds, required inference metadata, and unique field paths matching extracted values before results reach the editable form. The browser also validates the HTTP response and enforces a 40-second timeout. Inference labels describe the model's reported assumptions, not independent verification of what the user supplied. The user reviews and edits the fields, then selects See my savings once; there is no additional confirmation dialog. Historical failed prompt iterations are pending a documented reproduction or contemporaneous notes.

@@ -21,7 +21,9 @@ Run `npm install`, then `npm run build -w shared` and `npm test` from the root. 
 - accepts a well-formed intake result.
 - rejects output with an invalid task type.
 - rejects shares outside 0..1 and absurd volumes.
-- rejects empty line arrays and applies defaults.
+- rejects empty line arrays and missing inference metadata.
+- rejects unsupported model/provider pairs, invalid inferred paths and mismatched values.
+- validates the HTTP result, including manual fallback.
 - accepts boundary values.
 
 ## server/test/reports.test.ts
@@ -33,7 +35,7 @@ The report route test checks that public retrieval excludes lead details. Live d
 ## Additions
 
 - `shared/test/usageCsv.test.ts` verifies quoted exports, request-weighted token averages, and rejection of retired model IDs.
-- `server/test/openrouter.test.ts` verifies zero-priced requests, schema-validated outputs, and the fallback on quota exhaustion.
+- `server/test/openrouter.test.ts` verifies zero-priced requests, schema-validated outputs with inference annotations, and fallback on quota exhaustion, invalid JSON, disabled AI, and provider timeouts.
 - `server/test/email.test.ts` verifies provider acceptance, rejection, and network failure without sending real email.
 
 Run these with `npm test` after building the shared package. Live inference, CSV export variants, alert scheduling and delivery, and the deployed widget still require end-to-end verification.
