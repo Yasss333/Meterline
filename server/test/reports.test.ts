@@ -52,6 +52,29 @@ test("save a report and fetch its public version without lead details", async ()
     expect(html).toContain("Optional Meterline scenario");
     expect(html).toContain("a product by Meterline");
     expect(html).not.toContain(email);
+    expect(html).not.toContain("Request a call");
+
+    const highSavingsReport = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email,
+        requestCall: Boolean(sql),
+        results: {},
+        workload: { lines: [{ ...workload.lines[0], requestsPerMonth: 10_000_000 }] },
+      }),
+    });
+    expect(highSavingsReport.status).toBe(201);
+    const high = await highSavingsReport.json();
+    const highHtml = await (await fetch(`${origin}/report/${high.id}`)).text();
+    expect(highHtml).toContain("Request a call");
+    expect(highHtml).toContain(`/r/${high.id}?talk=1`);
+    expect(highHtml).not.toContain(email);
+    if (sql) {
+      const rows = await sql`SELECT call_requested FROM reports WHERE id = ${high.id}`;
+      expect(rows).toEqual([{ call_requested: true }]);
+    }
+
     const og = await fetch(`${origin}/api/og/${id}`);
     expect(og.status).toBe(200);
     expect(og.headers.get("content-type")).toContain("image/png");

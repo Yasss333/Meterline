@@ -74,7 +74,7 @@ Load the widget script from the deployed frontend. It inserts a calculator ifram
 
 ## Optional features
 
-The CSV importer processes a single month of model totals locally and asks users to review imported assumptions. Live spot-checks depend on availability of zero-priced endpoints for the selected models.
+The CSV importer processes a single month of model totals locally and asks users to review imported assumptions. Live model comparisons are marked upcoming while provider access is arranged. Estimated cost and quality comparisons are available in every report.
 
 Apply the database migration before accepting price-alert subscriptions or call requests. The existing price-alert dry run compares saved workloads with the deployed catalog. Do not enable `--send` until legacy savings baselines are migrated and notification behavior verified. See [FUTURE_LOG.md](FUTURE_LOG.md) for the planned weekly source-monitoring architecture. Call requests are recorded in `reports.call_requested` for follow-up. The launch post is a draft in `LAUNCH_POST.md`.
 

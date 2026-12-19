@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { fetchPublicReport, type PublicReport } from "../lib/api";
+import { METERLINE_CALL_SAVINGS_THRESHOLD } from "@meterline/shared";
 import { Results } from "../components/Results";
 
-/** Read-only shared report view. Email/company are stripped server-side. */
+/** Shared report with an opt-in call request. Saved contact details stay private. */
 export default function SharedReport() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const [report, setReport] = useState<PublicReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,13 +31,16 @@ export default function SharedReport() {
     return <div className="py-24 text-center text-muted">Loading report…</div>;
   }
 
+  const startCallRequest = searchParams.get("talk") === "1" &&
+    report.results.totals.savingsMonthly > METERLINE_CALL_SAVINGS_THRESHOLD;
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
       <div className="mb-6 flex items-center justify-between">
         <Link to="/" className="text-sm text-muted hover:text-ink">← Calibarate</Link>
         <span className="text-xs text-muted">Shared report · no personal data</span>
       </div>
-      <Results report={report.results} workload={report.workload} readOnly />
+      <Results report={report.results} workload={report.workload} readOnly={!startCallRequest} startCallRequest={startCallRequest} />
     </div>
   );
 }

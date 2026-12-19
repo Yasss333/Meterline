@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { getReport } from "../db.js";
 import { renderOgImage } from "../og.js";
 import { config } from "../config.js";
-import type { ReportRecord } from "@meterline/shared";
+import { METERLINE_CALL_SAVINGS_THRESHOLD, type ReportRecord } from "@meterline/shared";
 
 export const shareRouter = Router();
 
@@ -97,8 +97,8 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
   const pct = Math.round(r.totals.savingsPct);
   const canonical = `${config.serverPublicUrl}/report/${id}`;
   const ogImage = `${config.serverPublicUrl}/api/og/${id}`;
-  const title = `${savings}/mo in LLM savings — Calibrate by Meterline`;
-  const description = `This LLM workload could save ${savings}/month (${annual}/yr, ${pct}%) with cheaper models, caching, batch and routing. Free analysis by Calibrate, a product by Meterline.`;
+  const title = `${savings}/mo in LLM savings — Calibarate by Meterline`;
+  const description = `This LLM workload could save ${savings}/month (${annual}/yr, ${pct}%) with cheaper models, caching, batch and routing. Free analysis by Calibarate, a product by Meterline.`;
 
   const rows = r.lines
     .map(
@@ -188,7 +188,7 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
   <header class="nav"><a class="logo" href="${esc(config.publicBaseUrl)}"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ff3c64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span class="logo-lockup">Calibarate<small>by Meterline</small></span></a><div class="nav-actions"><label class="theme-toggle" for="report-theme"><span class="dark-label" aria-hidden="true">☾ Dark mode</span><span class="light-label" aria-hidden="true">☀ Light mode</span></label><a class="btn" href="${esc(config.publicBaseUrl)}">New analysis</a></div></header>
   <p class="eyebrow">SHARED COST REPORT</p>
   <h1>${esc(r.verdict.headline)}</h1>
-  <p class="sub">Calibrate — a product by Meterline · ${esc(new Date(record.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }))}</p>
+  <p class="sub">Calibarate — a product by Meterline · ${esc(new Date(record.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }))}</p>
   <div class="cards">
     <div class="card"><div class="k">Current spend</div><div class="v">${fmtUsd(r.totals.currentMonthly)}/mo</div></div>
     <div class="card"><div class="k">Optimized spend</div><div class="v">${fmtUsd(r.totals.optimizedMonthly)}/mo</div></div>
@@ -202,9 +202,14 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
     <tbody>${rows}</tbody>
   </table>
   </section>
+  ${r.totals.savingsMonthly > METERLINE_CALL_SAVINGS_THRESHOLD ? `<section class="card" aria-labelledby="meterline-call-heading">
+    <h2 id="meterline-call-heading">Want to talk through your AI costs with Meterline?</h2>
+    <p class="sub">We can review this workload with you and look for savings that fit your quality and latency needs.</p>
+    <a class="btn" href="${esc(`${config.publicBaseUrl}/r/${id}?talk=1`)}">Request a call</a>
+  </section>` : ""}
   <p class="sub">Optional Meterline scenario: assumed 20% committed-capacity discount could save another ${fmtUsd(r.leverTotals.committedCapacity)}/mo, reducing spend to ${fmtUsd(r.totals.optimizedMonthly - r.leverTotals.committedCapacity)}/mo. Not included above; subject to contract terms.</p>
   ${r.legacyAdjusted ? '<p class="sub">Historical report: commitment is now shown separately; original model prices are unchanged.</p>' : ""}
-  <a class="btn cta" href="${esc(config.publicBaseUrl)}">Analyze your own workload — free</a> <a class="btn cta" target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(`My estimated AI savings: ${savings}/month with Calibrate.`)}&amp;url=${encodeURIComponent(canonical)}">Share on X</a>
+  <a class="btn cta" href="${esc(config.publicBaseUrl)}">Analyze your own workload — free</a> <a class="btn cta" target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(`My estimated AI savings: ${savings}/month with Calibarate.`)}&amp;url=${encodeURIComponent(canonical)}">Share on X</a>
   <p class="foot">Public report — no personal data shown. Run your own analysis at ${esc(config.publicBaseUrl.replace(/^https?:\/\//, ""))}.</p>
 </main></body></html>`);
 });

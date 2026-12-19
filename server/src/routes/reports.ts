@@ -2,6 +2,7 @@ import { Router } from "express";
 import { ipLimit, reserve } from "../abuse.js";
 import {
   ReportCreateSchema,
+  METERLINE_CALL_SAVINGS_THRESHOLD,
   computeReport,
   type ReportRecord,
 } from "@meterline/shared";
@@ -45,7 +46,7 @@ reportsRouter.post("/", reportLimiter, async (req, res) => {
   try {
     saved = await saveReport(record, {
       priceAlerts: parsed.data.priceAlerts,
-      requestCall: results.totals.savingsMonthly > 1000 && parsed.data.requestCall,
+      requestCall: results.totals.savingsMonthly > METERLINE_CALL_SAVINGS_THRESHOLD && parsed.data.requestCall,
     });
   } catch (err) {
     console.error("Failed to save report:", err);

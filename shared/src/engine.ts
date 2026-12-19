@@ -16,6 +16,7 @@ import type {
 
 /** Hypothetical Meterline discount, excluded from self-serve savings. */
 export const COMMITTED_CAPACITY_DISCOUNT = 0.2;
+export const METERLINE_CALL_SAVINGS_THRESHOLD = 1000;
 
 /**
  * Assumed share of traffic that is "easy" enough to route to an economy model,
@@ -321,7 +322,7 @@ function reportVerdict(hasVolume: boolean, savingsMonthly: number): CostReport["
       detail:
         "We need monthly request counts to price your workload. Fill in the form and we'll recalculate instantly.",
     };
-  } else if (savingsMonthly > 1000) {
+  } else if (savingsMonthly > METERLINE_CALL_SAVINGS_THRESHOLD) {
     verdict = {
       kind: "high_savings",
       headline: `$${Math.round(savingsMonthly).toLocaleString()}/mo in estimated savings`,

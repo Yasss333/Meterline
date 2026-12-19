@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -18,12 +18,12 @@ import {
 import {
   SPEND_BAND_LABELS,
   SPEND_BANDS,
+  METERLINE_CALL_SAVINGS_THRESHOLD,
   TASK_TYPE_LABELS,
   type CostReport,
   type Workload,
 } from "@meterline/shared";
 import { saveReport, type SaveReportResponse } from "../lib/api";
-import { SpotCheck } from "./SpotCheck";
 import { Button, Card, Input, Label, Select } from "./ui";
 
 const fmt = (n: number) =>
@@ -38,11 +38,16 @@ const LEVER_META: { key: keyof CostReport["leverTotals"]; label: string; icon: L
   { key: "routing", label: "Smart routing", icon: Route, color: "var(--cal-chart-green)" },
 ];
 
-export function Results({ report, workload, readOnly = false, celebrateSavings = false }: { report: CostReport; workload: Workload; readOnly?: boolean; celebrateSavings?: boolean }) {
+export function Results({ report, workload, readOnly = false, celebrateSavings = false, startCallRequest = false }: { report: CostReport; workload: Workload; readOnly?: boolean; celebrateSavings?: boolean; startCallRequest?: boolean }) {
   const [website, setWebsite] = useState("");
   const [email, setEmail] = useState("");
   const [priceAlerts, setPriceAlerts] = useState(false);
-  const [requestCall, setRequestCall] = useState(false);
+  const [requestCall, setRequestCall] = useState(startCallRequest);
+  const emailField = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (startCallRequest) emailField.current?.focus();
+  }, [startCallRequest]);
   const [company, setCompany] = useState("");
   const [role, setRole] = useState("");
   const [spendBand, setSpendBand] = useState<string>("");
@@ -62,7 +67,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
     [report],
   );
 
-  const highSavings = report.totals.savingsMonthly > 1000;
+  const highSavings = report.totals.savingsMonthly > METERLINE_CALL_SAVINGS_THRESHOLD;
   const showConfetti = celebrateSavings && !readOnly && Math.round(report.totals.savingsMonthly) > 0;
 
   const submitLead = async (e: React.FormEvent) => {
@@ -78,7 +83,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
         email,
         website,
         priceAlerts,
-        requestCall,
+        requestCall: highSavings && requestCall,
         company,
         role,
         spendBand: spendBand || undefined,
@@ -122,6 +127,16 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
         </Card>
       </div>
 
+      {highSavings && !readOnly && !saved && (
+        <Card className="border-brand-500/40 bg-brand-600/10">
+          <h2 className="text-lg font-semibold text-ink">Want to talk through your AI costs with Meterline?</h2>
+          <p className="mt-1 text-sm text-muted">We can review your workload with you and look for savings that fit your quality and latency needs.</p>
+          <Button type="button" className="mt-4" onClick={() => {
+            setRequestCall(true);
+            emailField.current?.focus();
+          }}>Request a call <ArrowRight className="h-4 w-4" /></Button>
+        </Card>
+      )}
       <p className="text-lg text-ink">{report.verdict.headline}</p>
       <p className="-mt-4 text-sm text-muted">{report.verdict.detail}</p>
 
@@ -240,16 +255,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
         </div>
       </Card>
       {report.legacyAdjusted && <p className="text-xs text-muted">Historical report: the original committed discount is now shown separately; original model prices are unchanged.</p>}
-      {/* Meterline CTA / honest low-savings note */}
-      {highSavings ? (
-        <Card className="border-brand-500/40 bg-brand-600/10">
-          <h3 className="text-lg font-semibold text-ink">Savings at this scale? Let's talk.</h3>
-          <p className="mt-1 text-sm text-ink">
-            Meterline's routing gateway and committed-use capacity can capture savings beyond what
-            self-serve changes reach. You can request a call when saving your report.
-          </p>
-        </Card>
-      ) : (
+      {!highSavings && (
         <Card>
           <h3 className="text-sm font-semibold text-ink">Honest take</h3>
           <p className="mt-1 text-sm text-muted">
@@ -260,7 +266,10 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
         </Card>
       )}
 
-      {!readOnly && <SpotCheck pairs={report.lines.filter(l => l.line.model !== l.recommended.model).map(l => ({ current: l.line.model, recommended: l.recommended.model, label: l.line.model + " → " + l.recommended.label }))} />}
+      <Card>
+        <h3 className="text-lg font-semibold text-ink">Live model comparisons <span className="ml-2 text-xs font-medium text-muted">Upcoming</span></h3>
+        <p className="mt-1 text-sm text-muted">Running the same prompt on two models requires provider access. You can already compare estimated costs, quality tiers, and trade-offs above.</p>
+      </Card>
       {!readOnly && <Card>
         {saved ? (
           <div className="text-center">
@@ -271,6 +280,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
                 ? "Your report email was accepted for sending."
                 : saved.emailNote ?? "Email isn't configured on this deployment — copy your link below."}
             </p>
+            {highSavings && requestCall && <p className="mt-2 text-sm text-ink">Your request for a Meterline call was recorded.</p>}
             <div className="mx-auto mt-5 max-w-xl rounded-2xl border border-line bg-paper p-4 text-left sm:p-5">
               <Label htmlFor="public-report-link">Public report link</Label>
               <div className="flex min-w-0 items-center gap-2">
@@ -322,13 +332,15 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
                 <Mail className="h-5 w-5 text-brand-400" /> Save this report
               </h3>
               <p className="mt-1 text-sm text-muted">
-                Save a shareable report link and receive it by email when email delivery is available.
+                {highSavings && requestCall
+                  ? "Enter your email to save the report and record your call request with Meterline."
+                  : "Save a shareable report link and receive it by email when email delivery is available."}
               </p>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="email">Email *</Label>
-                <Input id="email" type="email" maxLength={254} required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
+                <Input ref={emailField} id="email" type="email" maxLength={254} required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
               </div>
               <div>
                 <Label htmlFor="company">Company (optional)</Label>
@@ -358,7 +370,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
             </label>}
             {saveError && <p className="text-sm text-danger">{saveError}</p>}
             <Button type="submit" disabled={saving}>
-              {saving ? "Saving…" : <><Send className="h-4 w-4" /> Email me my report</>}
+              {saving ? "Saving…" : <><Send className="h-4 w-4" /> {highSavings && requestCall ? "Save report and request a call" : "Email me my report"}</>}
             </Button>
           </form>
         )}
