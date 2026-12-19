@@ -47,6 +47,7 @@ const LEVER_META: { key: keyof CostReport["leverTotals"]; label: string; icon: L
 ];
 
 export function Results({ report, workload, readOnly = false, celebrateSavings = false }: { report: CostReport; workload: Workload; readOnly?: boolean; celebrateSavings?: boolean }) {
+  const [website, setWebsite] = useState("");
   const [email, setEmail] = useState("");
   const [priceAlerts, setPriceAlerts] = useState(false);
   const [requestCall, setRequestCall] = useState(false);
@@ -82,6 +83,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
     try {
       const res = await saveReport({
         email,
+        website,
         priceAlerts,
         requestCall,
         company,
@@ -285,6 +287,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
           </div>
         ) : (
           <form onSubmit={submitLead} className="space-y-4">
+            <div hidden aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} /></div>
             <div>
               <h3 className="flex items-center gap-2 text-lg font-semibold text-ink">
                 <Mail className="h-5 w-5 text-brand-400" /> Save this report
@@ -296,15 +299,15 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="email">Email *</Label>
-                <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
+                <Input id="email" type="email" maxLength={254} required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
               </div>
               <div>
                 <Label htmlFor="company">Company (optional)</Label>
-                <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Inc" />
+                <Input id="company" maxLength={120} value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Inc" />
               </div>
               <div>
                 <Label htmlFor="role">Role (optional)</Label>
-                <Input id="role" value={role} onChange={(e) => setRole(e.target.value)} placeholder="Founding engineer" />
+                <Input id="role" maxLength={120} value={role} onChange={(e) => setRole(e.target.value)} placeholder="Founding engineer" />
               </div>
               <div>
                 <Label htmlFor="spend">Monthly LLM spend</Label>

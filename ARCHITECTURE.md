@@ -26,3 +26,7 @@ The intake endpoint validates 10–4,000 characters and limits requests to 10 pe
 ## At 10,000 reports per day
 
 Keep calculation synchronous and move delivery to a durable queue with idempotency keys and backoff. Share rate-limit state across API instances. If paid intake is ever added, reserve its daily budget atomically before dispatch. Monitor queue delay, provider latency, cost per intake, and public report latency. Cache public projections by report ID and index the database for retrieval and retention. Load test burst capacity separately from the daily average.
+
+## Abuse protection
+
+See [SECURITY.md](SECURITY.md) for persistent quotas, zero-price policy, user fallback and deployment verification.

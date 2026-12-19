@@ -1,3 +1,4 @@
+import { notify } from "../components/Toasts";
 import { IntakeResultSchema } from "@meterline/shared";
 import type {
   CostReport,
@@ -16,7 +17,9 @@ async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promi
   });
   if (!res.ok) {
     const data = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(data.error ?? `Request failed (${res.status})`);
+    const message = data.error ?? `Request failed (${res.status})`;
+    if (res.status === 429 || res.status === 503) notify(res.status === 429 ? "Usage limit reached" : "Temporarily unavailable", message);
+    throw new Error(message);
   }
   return res.json() as Promise<T>;
 }
@@ -34,6 +37,7 @@ export function calculate(workload: Workload): Promise<CostReport> {
 }
 
 export interface SaveReportPayload {
+  website?: string;
   priceAlerts?: boolean;
   requestCall?: boolean;
   email: string;
@@ -70,7 +74,7 @@ export async function fetchPublicReport(id: string): Promise<PublicReport> {
 }
 
 export function spotCheck(prompt: string, current: string, recommended: string) {
-  return post<{ model: string; answer: string | null }[]>("/api/intake/spot-check", {
+  return post<{ model: string; answer: string | null; limitReached?: boolean }[]>("/api/intake/spot-check", {
     prompt, current, recommended,
-  });
+  }).then(answers => { if (answers.some(a => a.limitReached)) notify("Daily AI limit reached", "Try again tomorrow. Your savings report is still available."); return answers; });
 }

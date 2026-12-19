@@ -4,6 +4,7 @@ import {
   type IntakeResult,
 } from "@meterline/shared";
 import { config } from "./config.js";
+import { reserveLlm } from "./abuse.js";
 
 /**
  * Plain-English intake. The ONLY place an LLM is used in this product.
@@ -57,6 +58,7 @@ export class OpenRouterIntakeClient {
     const deadline = AbortSignal.timeout(36_000);
     for (const [attempt, model] of INTAKE_MODELS.entries()) {
       if (deadline.aborted) break;
+      try { if (!await reserveLlm()) return manualFallback("Daily AI limit reached. Enter your workload manually or import CSV."); } catch { return manualFallback("AI usage protection unavailable. Enter your workload manually."); }
       try {
         const response = await fetch(OPENROUTER_URL, {
           method: "POST",
@@ -120,6 +122,7 @@ export async function runSpotCheck(prompt: string, current: string, recommended:
     if (spec.provider === "Groq") return { model, answer: null }; // Cannot guarantee the same hosting provider.
 
     try {
+      if (!await reserveLlm()) return { model, answer: null, limitReached: true };
       const response = await fetch(OPENROUTER_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${config.openRouterApiKey}`, "Content-Type": "application/json" },

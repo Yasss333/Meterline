@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import { ipLimit } from "../abuse.js";
 import { IntakeRequestSchema, type IntakeResult } from "@meterline/shared";
 import { z } from "zod";
 import { OpenRouterIntakeClient, runSpotCheck } from "../openrouter.js";
@@ -8,13 +8,7 @@ export const intakeRouter = Router();
 const client = new OpenRouterIntakeClient();
 
 // Limit use of the shared free inference quota.
-const intakeLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Too many requests — please try again later." },
-});
+const intakeLimiter = ipLimit("intake", 10, "AI intake limit reached. Try next hour or enter your workload manually.");
 
 intakeRouter.post("/", intakeLimiter, async (req, res) => {
   const parsed = IntakeRequestSchema.safeParse(req.body);
@@ -26,13 +20,7 @@ intakeRouter.post("/", intakeLimiter, async (req, res) => {
   res.json(result);
 });
 
-const spotCheckLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 2,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Live comparison limit reached. Try again later." },
-});
+const spotCheckLimiter = ipLimit("comparison", 2, "You have used your two comparisons for this hour. Try again next hour.");
 
 const spotCheckSchema = z.object({ prompt: z.string().trim().min(1).max(1500), current: z.string().max(150), recommended: z.string().max(150) });
 

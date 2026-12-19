@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import { ipLimit, reserve } from "../abuse.js";
 import {
   ReportCreateSchema,
   computeReport,
@@ -11,19 +11,22 @@ import { config } from "../config.js";
 
 export const reportsRouter = Router();
 
-const reportLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Too many report saves — please try again later." },
-});
+const reportLimiter = ipLimit("lead", 5, "Report save limit reached. Please try again next hour.");
 
 reportsRouter.post("/", reportLimiter, async (req, res) => {
   const parsed = ReportCreateSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid report payload" });
     return;
+  }
+
+  if (parsed.data.website) { res.status(400).json({ error: "Invalid form submission." }); return; }
+  try {
+    if (!await reserve("recipient", parsed.data.email.trim().toLowerCase(), 3, 86400)) {
+      res.status(429).json({ error: "This email has reached its daily report limit. Please try tomorrow." }); return;
+    }
+  } catch {
+    res.status(503).json({ error: "Report protection is temporarily unavailable. Try later." }); return;
   }
 
   // Recompute server-side — never trust client-supplied results.

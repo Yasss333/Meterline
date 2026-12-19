@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Loader2, Paperclip, X } from "lucide-react";
+import { notify } from "./Toasts";
 import { parseIntake } from "../lib/api";
 import { importUsageCsv, type IntakeResult, type Workload } from "@meterline/shared";
 
@@ -47,7 +48,10 @@ export function IntakeBox({ onParsed, onImported, onLoading, onManual, disabled 
         setFile(null);
       } else {
         const result = await parseIntake(text.trim(), controller.signal);
-        if (active.current === controller && !controller.signal.aborted) onParsed(result);
+        if (active.current === controller && !controller.signal.aborted) {
+          if (!result.usedLlm && result.fallbackReason) notify("AI assistance unavailable", result.fallbackReason);
+          onParsed(result);
+        }
       }
     } catch (err) {
       if (active.current !== controller || controller.signal.aborted) return;

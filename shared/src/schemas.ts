@@ -98,6 +98,7 @@ export const IntakeRequestSchema = z.object({
 });
 
 export const ReportCreateSchema = z.object({
+  website: z.string().max(200).optional(),
   email: z.string().email().max(254),
   priceAlerts: z.boolean().optional(),
   requestCall: z.boolean().optional(),
