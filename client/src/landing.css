@@ -22,5 +22,10 @@
 @media(max-width:360px){.cal-hero .cal-preview-sticker{right:10px;top:0;width:100px;height:100px;padding-inline:7px}.cal-hero .cal-preview-sticker em{font-size:13px}}
 
 
-/* Brand attribution remains visible in the compact mobile navbar. */
-.cal-brand-lockup{display:flex;flex-direction:column;line-height:1.02;gap:3px;white-space:nowrap}.cal-brand-lockup small{font-size:10px;font-weight:600;letter-spacing:.12px;color:var(--cal-muted);line-height:1.2}.cal-nav .cal-logo{flex-shrink:0}@media(max-width:360px){.cal-nav .cal-logo{font-size:19px;gap:5px}.cal-brand-lockup small{font-size:9px}.cal-nav-cta{padding-inline:12px}}
+/* Two-line brand lockup, with the product name dominant in every viewport. */
+.cal-nav .cal-logo{flex-shrink:0;font-size:28px;font-weight:750;gap:10px}
+.cal-nav .cal-logo>svg{width:28px;height:28px;flex-shrink:0}
+.cal-nav .cal-logo>.cal-brand-lockup{display:flex;flex-direction:column;align-self:center;gap:3px;margin:0;font-size:inherit;font-weight:inherit;line-height:1.06;letter-spacing:-.8px;white-space:nowrap}
+.cal-brand-lockup small{display:block;font-size:14px;font-weight:400;letter-spacing:0;color:var(--cal-muted);line-height:1.2}
+@media(max-width:700px){.cal-nav .cal-logo{font-size:24px;gap:8px}.cal-nav .cal-logo>svg{width:25px;height:25px}.cal-brand-lockup small{font-size:13px}}
+@media(max-width:360px){.cal-nav .cal-logo{font-size:22px;gap:6px}.cal-nav .cal-logo>svg{width:23px;height:23px}.cal-brand-lockup small{font-size:12px}.cal-nav-cta{padding-inline:12px}}

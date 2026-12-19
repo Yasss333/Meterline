@@ -141,6 +141,8 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
   .logo{font-size:26px;font-weight:750;letter-spacing:-1.2px;color:#103b46;text-decoration:none}
   .logo{display:inline-flex;align-items:center;gap:9px}
   .logo svg{flex-shrink:0}
+  .logo-lockup{display:flex;flex-direction:column;gap:3px;line-height:1.06;white-space:nowrap}
+  .logo-lockup small{font-size:14px;font-weight:400;letter-spacing:0;line-height:1.2;color:#536567}
   .eyebrow{font-size:11px;letter-spacing:1.8px;font-weight:700;color:#2366b9;margin:0 0 18px}
   h1{font-size:clamp(32px,5vw,54px);font-weight:500;letter-spacing:-1.5px;line-height:1.12;margin:0 0 12px;overflow-wrap:anywhere}
   h2{font-size:20px;font-weight:600;margin:0 0 18px}
@@ -170,6 +172,7 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
   #report-theme:checked + main :is(.nav,.foot,th,td,.theme-toggle){border-color:#36535a}
   #report-theme:checked + main :is(.sub,.card .k,th,.foot){color:#b9ced0}
   #report-theme:checked + main .logo{color:#fafaf2}
+  #report-theme:checked + main .logo-lockup small{color:#b9ced0}
   #report-theme:checked + main .eyebrow{color:#9ac7ff}
   #report-theme:checked + main .save{color:#91d9ae}
   #report-theme:checked + main .btn{background:#fafaf2;color:#103b46}
@@ -178,11 +181,11 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
   #report-theme:checked + main .light-label{display:inline}
   @media(max-width:520px){.nav{flex-wrap:wrap}.nav-actions{flex-wrap:wrap}.theme-toggle{padding:9px 12px}}
   @media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{margin-bottom:32px}.card{padding:16px}}
-  @media(max-width:400px){body{padding-inline:16px}.nav .btn{padding:10px 14px;font-size:12px}.logo{font-size:22px}.table-wrap{padding:12px}}
+  @media(max-width:400px){body{padding-inline:16px}.nav .btn{padding:10px 14px;font-size:12px}.logo{font-size:24px}.logo-lockup small{font-size:13px}.table-wrap{padding:12px}}
 </style>
 </head>
 <body><input class="theme-input" type="checkbox" id="report-theme" aria-label="Dark mode"><main class="wrap">
-  <header class="nav"><a class="logo" href="${esc(config.publicBaseUrl)}"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ff3c64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg> Calibrate</a><div class="nav-actions"><label class="theme-toggle" for="report-theme"><span class="dark-label" aria-hidden="true">☾ Dark mode</span><span class="light-label" aria-hidden="true">☀ Light mode</span></label><a class="btn" href="${esc(config.publicBaseUrl)}">New analysis</a></div></header>
+  <header class="nav"><a class="logo" href="${esc(config.publicBaseUrl)}"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ff3c64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span class="logo-lockup">calibarate<small>by Meterline</small></span></a><div class="nav-actions"><label class="theme-toggle" for="report-theme"><span class="dark-label" aria-hidden="true">☾ Dark mode</span><span class="light-label" aria-hidden="true">☀ Light mode</span></label><a class="btn" href="${esc(config.publicBaseUrl)}">New analysis</a></div></header>
   <p class="eyebrow">SHARED COST REPORT</p>
   <h1>${esc(r.verdict.headline)}</h1>
   <p class="sub">Calibrate — a product by Meterline · ${esc(new Date(record.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }))}</p>
