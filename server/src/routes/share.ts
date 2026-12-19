@@ -97,8 +97,8 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
   const pct = Math.round(r.totals.savingsPct);
   const canonical = `${config.serverPublicUrl}/report/${id}`;
   const ogImage = `${config.serverPublicUrl}/api/og/${id}`;
-  const title = `${savings}/mo in LLM savings — Meterline`;
-  const description = `This LLM workload could save ${savings}/month (${annual}/yr, ${pct}%) with cheaper models, caching, batch and routing. Free analysis by Meterline.`;
+  const title = `${savings}/mo in LLM savings — Calibrate`;
+  const description = `This LLM workload could save ${savings}/month (${annual}/yr, ${pct}%) with cheaper models, caching, batch and routing. Free analysis by Calibrate.`;
 
   const rows = r.lines
     .map(
@@ -134,43 +134,61 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
 <meta name="twitter:description" content="${esc(description)}" />
 <meta name="twitter:image" content="${esc(ogImage)}" />
 <style>
-  body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:48px 20px}
-  .wrap{max-width:820px;margin:0 auto}
-  h1{font-size:40px;margin:0 0 8px}
-  .sub{color:#94a3b8;font-size:18px;margin-bottom:32px}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:32px}
-  .card{background:#1e293b;border-radius:12px;padding:20px}
-  .card .k{color:#94a3b8;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
-  .card .v{font-size:28px;font-weight:700;margin-top:6px}
-  .save{color:#34d399}
-  table{width:100%;border-collapse:collapse;font-size:15px}
-  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #334155}
-  th{color:#94a3b8;font-weight:600;font-size:13px;text-transform:uppercase}
-  a.btn{display:inline-block;margin-top:32px;background:#6366f1;color:#fff;padding:14px 24px;border-radius:10px;text-decoration:none;font-weight:600}
-  .foot{margin-top:40px;color:#64748b;font-size:14px}
+  *{box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;background:#fafaf2;color:#103b46;margin:0;padding:0 24px 48px}
+  .wrap{max-width:1100px;margin:0 auto}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #dce0d6;padding:26px 0;margin-bottom:48px}
+  .logo{font-size:26px;font-weight:750;letter-spacing:-1.2px;color:#103b46;text-decoration:none}
+  .logo span{color:#ff3c64}
+  .eyebrow{font-size:11px;letter-spacing:1.8px;font-weight:700;color:#2366b9;margin:0 0 18px}
+  h1{font-size:clamp(32px,5vw,54px);font-weight:500;letter-spacing:-1.5px;line-height:1.12;margin:0 0 12px;overflow-wrap:anywhere}
+  h2{font-size:20px;font-weight:600;margin:0 0 18px}
+  .sub{color:#536567;font-size:15px;line-height:1.6;margin-bottom:30px}
+  .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:36px}
+  .card{background:white;border:1px solid #dce0d6;border-radius:12px;padding:20px;min-width:0}
+  .card .k{color:#536567;font-size:12px}
+  .card .v{font-size:clamp(20px,2.5vw,30px);font-weight:600;letter-spacing:-.6px;margin-top:10px;overflow-wrap:anywhere}
+  .save{color:#276440}
+  .table-wrap{overflow-x:auto;background:white;border:1px solid #dce0d6;border-radius:12px;padding:20px}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:650px}
+  th,td{text-align:left;padding:14px 10px;border-bottom:1px solid #dce0d6}
+  tbody tr:last-child td{border-bottom:0}
+  th{color:#536567;font-weight:600;font-size:12px}
+  a.btn{display:inline-flex;align-items:center;justify-content:center;background:#103b46;color:#fff;padding:14px 24px;border-radius:40px;text-decoration:none;font-size:14px;font-weight:700}
+  a.btn:hover{background:#2366b9}
+  a:focus-visible,.table-wrap:focus-visible{outline:3px solid #2366b9;outline-offset:4px}
+  .foot{margin-top:32px;padding-top:20px;border-top:1px solid #dce0d6;color:#536567;font-size:13px;line-height:1.6}
+  .cta{margin-top:28px}
+  @media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{margin-bottom:32px}.card{padding:16px}}
+  @media(max-width:400px){body{padding-inline:16px}.nav .btn{padding:10px 14px;font-size:12px}.logo{font-size:22px}.table-wrap{padding:12px}}
 </style>
 </head>
-<body><div class="wrap">
+<body><main class="wrap">
+  <header class="nav"><a class="logo" href="${esc(config.publicBaseUrl)}"><span>✳</span> Calibrate</a><a class="btn" href="${esc(config.publicBaseUrl)}">New analysis</a></header>
+  <p class="eyebrow">SHARED COST REPORT</p>
   <h1>${esc(r.verdict.headline)}</h1>
-  <p class="sub">LLM cost analysis by Meterline · ${esc(new Date(record.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }))}</p>
+  <p class="sub">LLM cost analysis by Calibrate · ${esc(new Date(record.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }))}</p>
   <div class="cards">
     <div class="card"><div class="k">Current spend</div><div class="v">${fmtUsd(r.totals.currentMonthly)}/mo</div></div>
     <div class="card"><div class="k">Optimized spend</div><div class="v">${fmtUsd(r.totals.optimizedMonthly)}/mo</div></div>
     <div class="card"><div class="k">Monthly savings</div><div class="v save">${savings}/mo</div></div>
     <div class="card"><div class="k">Annual savings</div><div class="v save">${annual}/yr</div></div>
   </div>
+  <section class="table-wrap" tabindex="0" aria-label="Workload breakdown">
+  <h2>Workload breakdown</h2>
   <table>
     <thead><tr><th>Current model</th><th>Requests/mo</th><th>Recommended</th><th>Now</th><th>Optimized</th><th>Savings</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
-  <a class="btn" href="${esc(config.publicBaseUrl)}">Analyze your own workload — free</a>
+  </section>
+  <a class="btn cta" href="${esc(config.publicBaseUrl)}">Analyze your own workload — free</a>
   <p class="foot">Public report — no personal data shown. Run your own analysis at ${esc(config.publicBaseUrl.replace(/^https?:\/\//, ""))}.</p>
-</div></body></html>`);
+</main></body></html>`);
 });
 
 function notFoundPage(): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><title>Report not found — Meterline</title></head>
-<body style="font-family:system-ui;background:#0f172a;color:#e2e8f0;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Report not found — Calibrate</title></head>
+<body style="font-family:system-ui;background:#fafaf2;color:#103b46;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
 <div style="text-align:center"><h1>Report not found</h1><p>This link may have expired or never existed.</p>
-<a href="/" style="color:#818cf8">Run a new analysis →</a></div></body></html>`;
+<a href="${esc(config.publicBaseUrl)}" style="color:#2366b9">Run a new analysis →</a></div></body></html>`;
 }
