@@ -39,7 +39,21 @@ test("save a report and fetch its public version without lead details", async ()
     expect(response.status).toBe(200);
     const report = await response.json();
     expect(report).toMatchObject({ id, workload });
-    expect(report.results.totals).toBeDefined();
+    expect(report.results.savingsBasis).toBe("self_serve");
+    const totals = report.results.totals;
+    const { committedCapacity, ...independent } = report.results.leverTotals;
+    expect(Object.values(independent).reduce((sum: number, value) => sum + Number(value), 0)).toBeCloseTo(totals.savingsMonthly, 6);
+    expect(committedCapacity).toBeCloseTo(totals.optimizedMonthly * 0.2, 6);
+    const origin = `http://127.0.0.1:${address.port}`;
+    const page = await fetch(`${origin}/report/${id}`);
+    expect(page.status).toBe(200);
+    const html = await page.text();
+    expect(html).toContain("og:image");
+    expect(html).toContain("Optional Meterline scenario");
+    expect(html).not.toContain(email);
+    const og = await fetch(`${origin}/api/og/${id}`);
+    expect(og.status).toBe(200);
+    expect(og.headers.get("content-type")).toContain("image/png");
     expect(report).not.toHaveProperty("email");
     expect(report).not.toHaveProperty("company");
   } finally {
@@ -48,3 +62,4 @@ test("save a report and fetch its public version without lead details", async ()
     if (sql) await sql`DELETE FROM reports WHERE email = ${email}`;
   }
 }, 30000);
+

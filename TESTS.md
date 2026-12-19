@@ -9,10 +9,11 @@ Run `npm install`, then `npm run build -w shared` and `npm test` from the root. 
 - applies batch multiplier to the batchable share.
 - ignores caching for providers without cache pricing.
 - recommends a cheaper qualifying model and reports positive savings.
-- never double-counts levers: lever savings sum <= total savings.
+- reconciles the four self-serve levers and independent totals across every catalog model, task, quality choice and 0/50/100% shares; commitment remains separate.
 - respects the frontier quality bar — never recommends below tier 3.
 - returns top 3 options all from the qualifying pool first.
-- committed capacity is exactly 20% of pre-commit spend.
+- committed capacity is exactly 20% of self-serve optimized spend.
+- zero-token workloads have no artificial costs; historical reports are adjusted without repricing and conversion is idempotent.
 - aggregates multiple lines without cross-line interference.
 - flags already-efficient workloads honestly.
 
@@ -35,7 +36,8 @@ The report route test checks that public retrieval excludes lead details. Live d
 ## Additions
 
 - `shared/test/usageCsv.test.ts` verifies quoted exports, request-weighted token averages, and rejection of retired model IDs.
-- `server/test/openrouter.test.ts` verifies zero-priced requests, schema-validated outputs with inference annotations, and fallback on quota exhaustion, invalid JSON, disabled AI, and provider timeouts.
+- `server/test/openrouter.test.ts` verifies dynamic free-router requests with zero-price limits, schema-validated outputs with inference annotations, and fallback on quota exhaustion, invalid JSON, disabled AI, and provider timeouts.
 - `server/test/email.test.ts` verifies provider acceptance, rejection, and network failure without sending real email.
 
 Run these with `npm test` after building the shared package. Live inference, CSV export variants, alert scheduling and delivery, and the deployed widget still require end-to-end verification.
+

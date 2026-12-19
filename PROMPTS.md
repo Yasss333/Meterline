@@ -1,6 +1,6 @@
 # Prompts
 
-Intake uses OpenRouter’s free Nemotron model with free-router fallback. Requests have a 36-second overall deadline and require zero-priced input, output, and per-request fees. Rate limits, unavailable providers, and invalid JSON fall back to manual entry.
+Intake uses OpenRouter’s dynamic `openrouter/free` model router. Requests have a 36-second overall deadline and require zero-priced input, output, and per-request fees. Rate limits, unavailable providers, and invalid JSON fall back to manual entry.
 
 ## System prompt
 
@@ -147,3 +147,4 @@ export const IntakeResultSchema = z.object({
 ```
 
 Catalog constraints limit model selection to known entries. The inferred fields let users review estimates before calculating. Zod enforces types, catalog membership, bounds, required inference metadata, and unique field paths matching extracted values before results reach the editable form. The browser also validates the HTTP response and enforces a 40-second timeout. Inference labels describe the model's reported assumptions, not independent verification of what the user supplied. The user reviews and edits the fields, then selects See my savings once; there is no additional confirmation dialog. Historical failed prompt iterations are pending a documented reproduction or contemporaneous notes.
+

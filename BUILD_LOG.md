@@ -10,19 +10,18 @@ Hours below are approximate, based on my own record. Day 1 work is recorded retr
 **Tomorrow:** Settle the initial stack and structure, start the input and results layout, and connect the frontend to a deterministic calculation API.
 
 ## Day 2 — 2026-12-16
-**Hours worked:** 3
-**Shipped today:** Started working around 7:30 PM and spent roughly three hours on the product. Settled on a TypeScript workspace with a React/Vite frontend, an Express backend, and shared validation and calculation code. With AI coding assistance from Devin and Codex, put together the initial landing/input page, workload forms, results layout, and backend routes. Added the assignment rulebook in AGENTS.md. The current implementation includes model data, the savings engine, intake integration code, and report storage/email/sharing scaffolding. Codex corrected a configuration import, removed an unavailable unused SDK import, and handled missing report IDs in the share routes so the preview could build. Named the product Calibarate and built a dedicated landing page using the supplied cream, deep teal, coral, and blue reference palette. Added a bold hero, a clearly labeled illustrative savings report, six feature highlights, provider names, a three-step explanation, FAQs, and calls to action that open the existing calculator at /calculator. Updated the page title and kept the landing page at /.
+**Hours worked:** 4
+**Shipped today:** Started working around 7:30 PM and spent roughly four hours on the product. Settled on a TypeScript workspace with a React/Vite frontend, an Express backend, and shared validation and calculation code. With AI coding assistance from Devin and Codex, put together the initial landing/input page, workload forms, results layout, and backend routes. Added the assignment rulebook in AGENTS.md. The current implementation includes model data, the savings engine, intake integration code, and report storage/email/sharing scaffolding. Codex corrected a configuration import, removed an unavailable unused SDK import, and handled missing report IDs in the share routes so the preview could build. Named the product Calibarate and built a dedicated landing page using the supplied cream, deep teal, coral, and blue reference palette. Added a bold hero, a clearly labeled illustrative savings report, six feature highlights, provider names, a three-step explanation, FAQs, and calls to action that open the existing calculator at /calculator. Updated the page title and kept the landing page at /.
 **Learned:** Getting code generated is only the starting point. I still need to check the assumptions behind the numbers and test the actual flow. A temporary copy of today's source built successfully, its 16 shared engine/schema tests passed, and the API returned a sample cost calculation. The landing-page frontend build also passed, and browser inspection confirmed that the page renders and its primary CTA opens the calculator. Responsive CSS is included, but a full mobile accessibility and Lighthouse audit is still outstanding. These checks confirm a working starting point, not that the prices, recommendations, or complete product are ready for submission.
 **Stuck on:** Dependency installation repeatedly hit Windows file locks in the OneDrive project folder, and one attempt also hit an esbuild binary mismatch. The local preview was eventually started from a temporary copy outside OneDrive. Database persistence, AI intake, and transactional email still need configured credentials and end-to-end verification. The source project and preview are separate, so later edits need to be synchronized before retesting.
 **Tomorrow:** Review the generated implementation against the six required features, verify pricing and quality-tier sources, and test the main user journey in the browser. Check CI and the remaining integrations, and arrange the three real customer conversations so the next changes can respond to actual feedback.
 
 ## Day 3 — 2026-12-17
-
-**Hours worked:** 1
-
-**Shipped today:**
-
-**Learned:** I had my last exam today, so I only had about an hour for the project. I spent that time researching the economics of bringing the product to market and am still learning about it.
+**Hours worked:** 1.5
+**Shipped today:** Nothing shipped. My last examination took priority; I used the remaining time for research and refining the product idea and cost-calculator mathematics.
+**Learned:** I worked through how model prices and savings assumptions should fit together, and how to explain a credible estimate rather than simply showing the biggest discount.
+**Stuck on:** Documentation, ideation, and deciding how to structure the calculation math. I did not have time to finish implementation after the exam.
+**Tomorrow:** Resume implementation, validate the savings math and continue the application and documentation.
 
 ## Day 4 — 2026-12-18
 
@@ -44,3 +43,4 @@ Hours below are approximate, based on my own record. Day 1 work is recorded retr
 **Stuck on:** I spent considerable time troubleshooting Resend email delivery and sender configuration. I explored Gmail as an alternative and improved how the application handles delivery failures. Making report links publicly accessible was another major challenge, involving deployment routes, incorrect URLs and social preview assets. Some model pricing and benchmark data still require independent verification.
 
 **Tomorrow:** Complete the remaining assignment requirements, conduct customer conversations, verify pricing and benchmark data, test the entire deployed user journey, finalize documentation, and prepare screenshots and the demo video.
+

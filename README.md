@@ -44,4 +44,26 @@ Load the widget script from the deployed frontend. It inserts a calculator ifram
 
 The CSV importer processes a single month of model totals locally and asks users to review imported assumptions. Live spot-checks are a separately labeled sample comparison between two supported free OpenRouter models.
 
-Apply the database migration before accepting price-alert subscriptions or call requests. Price alerts compare saved workloads with the deployed pricing catalog. Run `node server/dist/priceAlerts.js` from the repository root for a dry run. A scheduled job can run the same command with `--send` after the database migration and Resend are configured. Schedule only one job instance. Call requests are recorded in `reports.call_requested` for follow-up. The launch post is a draft in `LAUNCH_POST.md`.
+Apply the database migration before accepting price-alert subscriptions or call requests. The existing price-alert dry run compares saved workloads with the deployed catalog. Do not enable `--send` until legacy savings baselines are migrated and notification behavior verified. See [FUTURE_LOG.md](FUTURE_LOG.md) for the planned weekly source-monitoring architecture. Call requests are recorded in `reports.call_requested` for follow-up. The launch post is a draft in `LAUNCH_POST.md`.
+
+
+## Calculation and analytics
+
+Headline savings are independent of Meterline. The assumed 20% committed-capacity discount applies to the remaining optimized spend and is shown separately. See [COST_ENGINE_AUDIT.md](COST_ENGINE_AUDIT.md).
+
+Google Tag Manager container `GTM-NJ6Q6Z4H` is already installed. Configure the GA4 Google tag with your `G-...` measurement ID inside GTM, publish the container, and verify page views in GA4 Realtime/DebugView. Do not add a duplicate direct GA4 tag. Avoid sending lead details, workload descriptions or report identifiers to analytics; configure URL redaction where needed. No measurement ID or GA4 delivery confirmation is stored here.
+
+## Environment variables
+
+| Variable | Location and purpose |
+| --- | --- |
+| `PORT`, `NODE_ENV` | Server runtime |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Neon storage and migration |
+| `OPENROUTER_API_KEY` | Server-only free intake/comparison |
+| `EMAIL_TRANSPORT`, `RESEND_API_KEY`, `EMAIL_FROM` | Email provider and verified sender |
+| `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` | Optional local SMTP |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | Optional Gmail HTTPS API |
+| `CLIENT_ORIGIN`, `PUBLIC_BASE_URL`, `SERVER_PUBLIC_URL` | CORS and public links |
+| `VITE_API_URL` | Public frontend API base URL (not a secret) |
+
+Groq and Velona AI fallback are not yet wired into this version. Do not add their keys to the frontend or commit them. Rotate any key shared outside your secret manager.

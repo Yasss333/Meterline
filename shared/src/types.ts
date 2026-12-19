@@ -104,12 +104,16 @@ export interface LineResult {
     caching: number;
     batch: number;
     routing: number;
+    /** Hypothetical additional savings, excluded from headline and four self-serve levers. */
     committedCapacity: number;
   };
   topOptions: ModelOption[];
 }
 
 export interface CostReport {
+  /** Missing on historical reports whose headline included committed capacity. */
+  savingsBasis?: "self_serve";
+  legacyAdjusted?: boolean;
   generatedAt: string;
   lines: LineResult[];
   totals: {
@@ -156,3 +160,4 @@ export const SPEND_BAND_LABELS: Record<SpendBand, string> = {
   "50k_plus": "$50k+/mo",
   not_sure: "Not sure",
 };
+

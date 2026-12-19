@@ -44,7 +44,6 @@ const LEVER_META: { key: keyof CostReport["leverTotals"]; label: string; icon: L
   { key: "caching", label: "Prompt caching", icon: Zap, color: "#103b46" },
   { key: "batch", label: "Batch API", icon: CalendarClock, color: "#ff3c64" },
   { key: "routing", label: "Smart routing", icon: Route, color: "#39866b" },
-  { key: "committedCapacity", label: "Committed capacity (−20%)", icon: Layers, color: "#b57c25" },
 ];
 
 export function Results({ report, workload, readOnly = false, celebrateSavings = false }: { report: CostReport; workload: Workload; readOnly?: boolean; celebrateSavings?: boolean }) {
@@ -112,7 +111,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
           <div className="mt-1 text-4xl font-bold text-ink">{fmt(report.totals.currentMonthly)}<span className="text-lg text-muted">/mo</span></div>
         </Card>
         <Card>
-          <div className="text-xs uppercase tracking-wide text-muted">Optimized</div>
+          <div className="text-xs uppercase tracking-wide text-muted">Self-serve optimized</div>
           <div className="mt-1 text-3xl font-bold text-positive">{fmt(report.totals.optimizedMonthly)}<span className="text-base text-muted">/mo</span></div>
         </Card>
         <Card className="relative overflow-hidden border-line bg-positive/5">
@@ -224,11 +223,20 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
             </ResponsiveContainer>
           </div>
           <p className="mt-2 text-xs text-muted">
-            Levers apply in order — downgrade → caching → batch → routing → committed capacity — so no saving is counted twice.
+            Levers apply in order — downgrade → caching → batch → routing — so no saving is counted twice. Routing adds no savings if the cheapest qualifying model is already selected.
           </p>
         </Card>
       )}
 
+      <Card>
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-ink"><Layers className="h-4 w-4" /> Optional Meterline committed capacity</h3>
+        <p className="mt-2 text-sm text-muted">Hypothetical 20% off the remaining self-serve spend, subject to contract terms. Not included in the savings above.</p>
+        <div className="mt-3 grid grid-cols-2 gap-4">
+          <div><p className="text-xs text-muted">Additional potential savings</p><strong className="text-lg text-positive">{fmt(report.leverTotals.committedCapacity)}/mo</strong></div>
+          <div><p className="text-xs text-muted">Spend with assumed commitment</p><strong className="text-lg text-ink">{fmt(report.totals.optimizedMonthly - report.leverTotals.committedCapacity)}/mo</strong></div>
+        </div>
+      </Card>
+      {report.legacyAdjusted && <p className="text-xs text-muted">Historical report: the original committed discount is now shown separately; original model prices are unchanged.</p>}
       {/* Meterline CTA / honest low-savings note */}
       {highSavings ? (
         <Card className="border-brand-500/40 bg-brand-600/10">
@@ -355,3 +363,4 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
     </div>
   );
 }
+

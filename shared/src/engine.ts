@@ -14,7 +14,7 @@ import type {
   WorkloadLine,
 } from "./types.js";
 
-/** Flat Meterline committed-use discount applied last, on top of list-price savings. */
+/** Hypothetical Meterline discount, excluded from self-serve savings. */
 export const COMMITTED_CAPACITY_DISCOUNT = 0.2;
 
 /**
@@ -173,9 +173,9 @@ function recommendationReason(
     return `Cheapest ${reqLabel} option for ${line.taskType.replace(/_/g, " ")} at your volume.`;
   }
   if (chosen.id === current.id) {
-    return "Your current model is already the cheapest option that meets your quality bar — savings come from caching, batch, and routing instead.";
+    return "Keeping your current model is the lowest estimated cost among eligible options; any savings come from caching, batch, and routing.";
   }
-  return `Meets your "${line.qualityRequirement.replace(/_/g, " ")}" bar (${reqLabel}) for ${line.taskType.replace(/_/g, " ")} while cutting per-token cost versus ${current.label}.`;
+  return `Meets your "${line.qualityRequirement.replace(/_/g, " ")}" bar (${reqLabel}) for ${line.taskType.replace(/_/g, " ")} while reducing estimated workload cost versus ${current.label}.`;
 }
 
 /**
@@ -183,7 +183,7 @@ function recommendationReason(
  * lever's savings is the incremental delta over the previous stage — caching
  * savings are never counted on a model that was already replaced, etc.
  *
- * Order: downgrade -> caching -> batch -> routing -> committed capacity.
+ * Order: downgrade -> caching -> batch -> routing. Committed capacity is a separate scenario.
  */
 export function computeLineResult(line: WorkloadLine): LineResult {
   const current = getModel(line.model);
@@ -227,7 +227,7 @@ export function computeLineResult(line: WorkloadLine): LineResult {
 
   // Lever 5 — Meterline committed capacity: flat 20% off the optimized spend.
   const committedSavings = stage4 * COMMITTED_CAPACITY_DISCOUNT;
-  const optimized = stage4 * (1 - COMMITTED_CAPACITY_DISCOUNT);
+  const optimized = stage4;
 
   // Top options: qualifying models by effective (cache+batch) cost.
   const ranked = [...qualifying]
@@ -302,7 +302,17 @@ export function computeReport(workload: Workload): CostReport {
       ? (totals.savingsMonthly / totals.currentMonthly) * 100
       : 0;
 
-  const hasVolume = workload.lines.some((l) => l.requestsPerMonth > 0);
+  return {
+    savingsBasis: "self_serve",
+    generatedAt: new Date().toISOString(),
+    lines,
+    totals: { ...totals, savingsAnnual: totals.savingsMonthly * 12, savingsPct },
+    leverTotals,
+    verdict: reportVerdict(workload.lines.some((l) => l.requestsPerMonth > 0), totals.savingsMonthly),
+  };
+}
+
+function reportVerdict(hasVolume: boolean, savingsMonthly: number): CostReport["verdict"] {
   let verdict: CostReport["verdict"];
   if (!hasVolume) {
     verdict = {
@@ -311,17 +321,17 @@ export function computeReport(workload: Workload): CostReport {
       detail:
         "We need monthly request counts to price your workload. Fill in the form and we'll recalculate instantly.",
     };
-  } else if (totals.savingsMonthly > 1000) {
+  } else if (savingsMonthly > 1000) {
     verdict = {
       kind: "high_savings",
-      headline: `$${Math.round(totals.savingsMonthly).toLocaleString()}/mo in estimated savings`,
+      headline: `$${Math.round(savingsMonthly).toLocaleString()}/mo in estimated savings`,
       detail:
         "At this scale, Meterline's committed-use capacity and routing gateway may capture additional savings, subject to contract terms and workload validation. Worth a conversation.",
     };
-  } else if (totals.savingsMonthly > 50) {
+  } else if (savingsMonthly >= 50) {
     verdict = {
       kind: "moderate",
-      headline: `$${Math.round(totals.savingsMonthly).toLocaleString()}/mo in estimated savings`,
+      headline: `$${Math.round(savingsMonthly).toLocaleString()}/mo in estimated savings`,
       detail:
         "Estimated opportunity. Validate model quality before switching and confirm caching and batch eligibility.",
     };
@@ -334,15 +344,23 @@ export function computeReport(workload: Workload): CostReport {
     };
   }
 
-  return {
-    generatedAt: new Date().toISOString(),
-    lines,
-    totals: {
-      ...totals,
-      savingsAnnual: totals.savingsMonthly * 12,
-      savingsPct,
-    },
-    leverTotals,
-    verdict,
-  };
+  return verdict;
+}
+
+/** Convert historical snapshots without repricing them against today's catalog. */
+export function separateLegacyReport(report: CostReport): CostReport {
+  if (report.savingsBasis === "self_serve") return report;
+  const lines = report.lines.map(line => {
+    const optimizedMonthlyCost = line.optimizedMonthlyCost + line.leverSavings.committedCapacity;
+    const savingsMonthly = Math.max(0, line.currentMonthlyCost - optimizedMonthlyCost);
+    return { ...line, optimizedMonthlyCost, savingsMonthly,
+      savingsPct: line.currentMonthlyCost > 0 ? 100 * savingsMonthly / line.currentMonthlyCost : 0 };
+  });
+  const optimizedMonthly = lines.reduce((sum, line) => sum + line.optimizedMonthlyCost, 0);
+  const currentMonthly = report.totals.currentMonthly;
+  const savingsMonthly = Math.max(0, currentMonthly - optimizedMonthly);
+  return { ...report, savingsBasis: "self_serve", legacyAdjusted: true, lines,
+    totals: { currentMonthly, optimizedMonthly, savingsMonthly, savingsAnnual: savingsMonthly * 12,
+      savingsPct: currentMonthly > 0 ? 100 * savingsMonthly / currentMonthly : 0 },
+    verdict: reportVerdict(lines.some(line => line.line.requestsPerMonth > 0), savingsMonthly) };
 }

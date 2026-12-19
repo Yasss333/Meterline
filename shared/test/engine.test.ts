@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   computeLineResult,
   computeReport,
+  separateLegacyReport,
+  TASK_TYPES,
+  QUALITY_REQUIREMENTS,
   monthlyCost,
   COMMITTED_CAPACITY_DISCOUNT,
   MODELS,
@@ -112,22 +115,25 @@ describe("computeLineResult", () => {
     expect(r.recommended.tier).toBeGreaterThanOrEqual(2); // good_enough bar
   });
 
-  it("never double-counts levers: lever savings sum <= total savings", () => {
-    const r = computeLineResult(baseLine);
-    const leverSum =
-      r.leverSavings.downgrade +
-      r.leverSavings.caching +
-      r.leverSavings.batch +
-      r.leverSavings.routing +
-      r.leverSavings.committedCapacity;
-    // Each lever is an incremental delta, so the sum equals stage0 - stage4*(1-committed)
-    // which must be >= reported savings (clamps only remove savings, never add).
-    expect(leverSum).toBeGreaterThanOrEqual(r.savingsMonthly - 0.01);
-    expect(leverSum).toBeLessThanOrEqual(r.currentMonthlyCost + 0.01);
-    // And no single lever exceeds the total savings.
-    for (const v of Object.values(r.leverSavings)) {
-      expect(v).toBeLessThanOrEqual(r.savingsMonthly + 0.01);
+  it("reconciles all self-serve levers and the separate commitment exactly", () => {
+    for (const model of MODELS) for (const taskType of TASK_TYPES) for (const qualityRequirement of QUALITY_REQUIREMENTS) {
+      for (const share of [0, 0.5, 1]) {
+        const r = computeLineResult({ ...baseLine, model: model.id, provider: model.provider, taskType, qualityRequirement, cacheablePrefixShare: share, batchableShare: share });
+        const { committedCapacity, ...selfServe } = r.leverSavings;
+        expect(Object.values(selfServe).reduce((sum, value) => sum + value, 0)).toBeCloseTo(r.savingsMonthly, 6);
+        expect(r.optimizedMonthlyCost + r.savingsMonthly).toBeCloseTo(r.currentMonthlyCost, 6);
+        expect(committedCapacity).toBeCloseTo(r.optimizedMonthlyCost * COMMITTED_CAPACITY_DISCOUNT, 6);
+        expect(r.savingsMonthly + committedCapacity).toBeLessThanOrEqual(r.currentMonthlyCost + 1e-6);
+        expect(r.leverSavings.routing).toBeCloseTo(0, 6); // cheapest qualifying model already selected; never relax the quality bar
+      }
     }
+  });
+
+  it("zero-token workload has zero cost and no artificial savings", () => {
+    const r = computeLineResult({ ...baseLine, avgInputTokens: 0, avgOutputTokens: 0 });
+    expect(r.currentMonthlyCost).toBe(0);
+    expect(r.savingsMonthly).toBe(0);
+    expect(r.leverSavings.committedCapacity).toBe(0);
   });
 
   it("respects the frontier quality bar — never recommends below tier 3", () => {
@@ -144,7 +150,7 @@ describe("computeLineResult", () => {
 
   it("committed capacity is exactly 20% of pre-commit spend", () => {
     const r = computeLineResult(baseLine);
-    const preCommit = r.optimizedMonthlyCost / (1 - COMMITTED_CAPACITY_DISCOUNT);
+    const preCommit = r.optimizedMonthlyCost;
     expect(r.leverSavings.committedCapacity).toBeCloseTo(
       preCommit * COMMITTED_CAPACITY_DISCOUNT,
       4,
@@ -188,5 +194,23 @@ describe("computeReport", () => {
     });
     expect(report.totals.savingsMonthly).toBeLessThan(50);
     expect(report.verdict.kind).toBe("already_efficient");
+  });
+});
+
+
+
+describe("historic report compatibility", () => {
+  it("separates old committed savings without repricing and is idempotent", () => {
+    const current = computeReport({ lines: [baseLine] });
+    const old = { ...current, savingsBasis: undefined, lines: current.lines.map(line => ({...line,
+      optimizedMonthlyCost: line.optimizedMonthlyCost - line.leverSavings.committedCapacity,
+      savingsMonthly: line.savingsMonthly + line.leverSavings.committedCapacity})),
+      totals: {...current.totals, optimizedMonthly: current.totals.optimizedMonthly - current.leverTotals.committedCapacity,
+      savingsMonthly: current.totals.savingsMonthly + current.leverTotals.committedCapacity} };
+    const result = separateLegacyReport(old);
+    expect(result.totals.savingsMonthly).toBeCloseTo(current.totals.savingsMonthly, 6);
+    expect(result.generatedAt).toBe(current.generatedAt);
+    expect(result.legacyAdjusted).toBe(true);
+    expect(separateLegacyReport(result)).toBe(result);
   });
 });

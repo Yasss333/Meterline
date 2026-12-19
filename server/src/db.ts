@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import type { CostReport, ReportRecord, Workload } from "@meterline/shared";
+import { separateLegacyReport, type CostReport, type ReportRecord, type Workload } from "@meterline/shared";
 import { config } from "./config.js";
 
 /**
@@ -28,7 +28,7 @@ function rowToRecord(r: ReportRow): ReportRecord {
     role: r.role,
     spendBand: r.spend_band,
     workload: r.workload_json,
-    results: r.results_json,
+    results: separateLegacyReport(r.results_json),
     createdAt: r.created_at,
   };
 }
@@ -84,3 +84,4 @@ export async function getReport(id: string): Promise<ReportRecord | null> {
   `) as ReportRow[];
   return rows[0] ? rowToRecord(rows[0]) : null;
 }
+

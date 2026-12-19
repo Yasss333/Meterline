@@ -26,7 +26,7 @@ test("sends a bounded free-model request and returns validated workload lines", 
   const [url, request] = fetchMock.mock.calls[0]!;
   expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");
   expect(JSON.parse(String(request?.body))).toMatchObject({
-    model: "nvidia/nemotron-3.5-super-vl:free",
+    model: "openrouter/free",
     max_tokens: 2000,
     provider: { max_price: { prompt: 0, completion: 0, request: 0 } },
   });
@@ -38,14 +38,14 @@ test("returns manual fallback when OpenRouter reports quota exhaustion", async (
   expect(result).toMatchObject({ usedLlm: false, workload: null, fallbackReason: expect.stringContaining("free quota") });
 });
 
-test("retries an invalid completion once and keeps the manual fallback", async () => {
+test("rejects an invalid completion and keeps the manual fallback", async () => {
   const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () =>
     Response.json({ choices: [{ message: { content: "invalid JSON" } }] }),
   );
   vi.stubGlobal("fetch", fetchMock);
   const result = await new OpenRouterIntakeClient("test-key").parse("A test support workload.");
   expect(result.usedLlm).toBe(false);
-  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
 test("disabled AI returns manual fallback without calling a provider", async () => {
@@ -61,3 +61,4 @@ test("provider timeout never returns a partial workload", async () => {
   const result = await new OpenRouterIntakeClient("test-key").parse("A test support workload.");
   expect(result).toMatchObject({ usedLlm: false, workload: null, fallbackReason: expect.stringContaining("timed out") });
 });
+

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { MODELS, type CostReport, type InferredField, type Workload, type WorkloadLine } from "@meterline/shared";
+import { separateLegacyReport, MODELS, type CostReport, type InferredField, type Workload, type WorkloadLine } from "@meterline/shared";
 
 const KEY = "meterline:wizard:v1";
 
@@ -31,6 +31,7 @@ export function loadState(): WizardState {
         state.inferred = [];
       }
     }
+    if (state.results) state.results = separateLegacyReport(state.results);
     return state;
   } catch {
     return EMPTY;
@@ -74,3 +75,4 @@ export function useWizardState() {
   );
   return { state, update, reset: () => setState(EMPTY) };
 }
+

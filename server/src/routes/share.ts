@@ -189,7 +189,7 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
   <div class="cards">
     <div class="card"><div class="k">Current spend</div><div class="v">${fmtUsd(r.totals.currentMonthly)}/mo</div></div>
     <div class="card"><div class="k">Optimized spend</div><div class="v">${fmtUsd(r.totals.optimizedMonthly)}/mo</div></div>
-    <div class="card"><div class="k">Monthly savings</div><div class="v save">${savings}/mo</div></div>
+    <div class="card"><div class="k">Self-serve monthly savings</div><div class="v save">${savings}/mo</div></div>
     <div class="card"><div class="k">Annual savings</div><div class="v save">${annual}/yr</div></div>
   </div>
   <section class="table-wrap" tabindex="0" aria-label="Workload breakdown">
@@ -199,6 +199,8 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
     <tbody>${rows}</tbody>
   </table>
   </section>
+  <p class="sub">Optional Meterline scenario: assumed 20% committed-capacity discount could save another ${fmtUsd(r.leverTotals.committedCapacity)}/mo, reducing spend to ${fmtUsd(r.totals.optimizedMonthly - r.leverTotals.committedCapacity)}/mo. Not included above; subject to contract terms.</p>
+  ${r.legacyAdjusted ? '<p class="sub">Historical report: commitment is now shown separately; original model prices are unchanged.</p>' : ""}
   <a class="btn cta" href="${esc(config.publicBaseUrl)}">Analyze your own workload — free</a> <a class="btn cta" target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(`My estimated AI savings: ${savings}/month with Calibrate.`)}&amp;url=${encodeURIComponent(canonical)}">Share on X</a>
   <p class="foot">Public report — no personal data shown. Run your own analysis at ${esc(config.publicBaseUrl.replace(/^https?:\/\//, ""))}.</p>
 </main></body></html>`);
@@ -245,3 +247,4 @@ shareRouter.get("/launch", (_req,res) => {
   const share = "https://twitter.com/intent/tweet?text=" + encodeURIComponent("Introducing Calibrate — a free LLM cost optimizer. Big ideas. Smaller AI bills.") + "&url=" + encodeURIComponent(config.publicBaseUrl);
   res.type("html").send(resourcePage("Introducing Calibrate", `<p>PRODUCT LAUNCH</p><h1>Your AI spend. Recalibrated.</h1><p>Introducing Calibrate, a free LLM cost optimizer for developers and teams. Describe your workload, import usage CSV data or enter your numbers manually to explore potential savings.</p><p>Compare model choices and cost-saving strategies, review assumptions and share a public report without exposing your email or company name. Estimates are not guarantees; validate quality before switching models.</p><p>Bloggers can also <a href="/embed">embed our lightweight calculator</a> in their articles.</p><p><a class="button" href="${esc(config.publicBaseUrl)}/calculator">Try Calibrate</a> <a class="button" href="${esc(share)}" target="_blank" rel="noopener noreferrer">Share on X</a></p>`));
 });
+
