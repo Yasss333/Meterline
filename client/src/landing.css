@@ -13,3 +13,10 @@
   .cal-hero .cal-actions { margin-top:18px; }
   .cal-hero .cal-preview-wrap { padding-top:18px; }
 }
+
+/* Keep the rotated hero badge and both text lines inside its circular bounds. */
+.cal-hero .cal-preview-sticker{width:112px;height:112px;right:0;top:-8px;padding:12px 8px;text-align:center;gap:2px;font-size:13px;line-height:1.15;white-space:nowrap;transform:rotate(10deg)}
+.cal-hero .cal-preview-sticker em{display:block;max-width:100%;font-size:15px;line-height:1.15;letter-spacing:0;white-space:nowrap}
+@media(max-width:1000px){.cal-hero .cal-preview-sticker{right:2px;top:-5px}}
+@media(max-width:700px){.cal-hero .cal-preview-wrap{padding-top:30px}.cal-hero .cal-preview-sticker{right:8px;top:-5px;width:106px;height:106px;font-size:12px}.cal-hero .cal-preview-sticker em{font-size:14px}}
+@media(max-width:360px){.cal-hero .cal-preview-sticker{right:10px;top:0;width:100px;height:100px;padding-inline:7px}.cal-hero .cal-preview-sticker em{font-size:13px}}
