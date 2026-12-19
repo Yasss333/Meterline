@@ -237,7 +237,7 @@ export function Results({ report, workload, readOnly = false }: { report: CostRe
         </Card>
       )}
 
-      {!readOnly && <SpotCheck />}
+      {!readOnly && <SpotCheck pairs={report.lines.filter(l => l.line.model !== l.recommended.model).map(l => ({ current: l.line.model, recommended: l.recommended.model, label: l.line.model + " → " + l.recommended.label }))} />}
       {!readOnly && <Card>
         {saved ? (
           <div className="text-center">

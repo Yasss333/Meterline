@@ -69,8 +69,8 @@ export async function fetchPublicReport(id: string): Promise<PublicReport> {
   return res.json() as Promise<PublicReport>;
 }
 
-export function spotCheck(prompt: string) {
+export function spotCheck(prompt: string, current: string, recommended: string) {
   return post<{ model: string; answer: string | null }[]>("/api/intake/spot-check", {
-    prompt,
+    prompt, current, recommended,
   });
 }

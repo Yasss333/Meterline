@@ -107,19 +107,25 @@ export class OpenRouterIntakeClient {
   }
 }
 
-const freeSpotCheckModels = ["liquid/lfm-3-1.7b:free", "recursive/flint-v1.1:free"] as const;
-
-export async function runSpotCheck(prompt: string) {
+export async function runSpotCheck(prompt: string, current: string, recommended: string) {
   if (!config.openRouterApiKey) throw new Error("Live comparisons are not configured.");
 
-  return Promise.all(freeSpotCheckModels.map(async (model) => {
+  const specs = [current, recommended].map(id => MODELS.find(m => m.id === id));
+  if (specs.some(m => !m || m.preview) || current === recommended) throw new Error("Invalid model pair");
+  return Promise.all(specs.map(async (spec) => {
+    if (!spec) throw new Error("Unknown model");
+    const model = spec.id;
+    // Use the exact catalog ID, not a free-model substitute. Groq is a host, not an OpenRouter model namespace.
+    const routerId = spec.provider === "Groq" ? spec.apiModelId : spec.id;
+    if (spec.provider === "Groq") return { model, answer: null }; // Cannot guarantee the same hosting provider.
+
     try {
       const response = await fetch(OPENROUTER_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${config.openRouterApiKey}`, "Content-Type": "application/json" },
         signal: AbortSignal.timeout(20_000),
         body: JSON.stringify({
-          model, max_tokens: 512,
+          model: routerId, max_tokens: 512,
           provider: { require_parameters: true, max_price: ZERO_PRICE },
           messages: [{ role: "user", content: prompt }],
         }),

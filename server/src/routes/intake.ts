@@ -34,7 +34,7 @@ const spotCheckLimiter = rateLimit({
   message: { error: "Live comparison limit reached. Try again later." },
 });
 
-const spotCheckSchema = z.object({ prompt: z.string().trim().min(1).max(1500) });
+const spotCheckSchema = z.object({ prompt: z.string().trim().min(1).max(1500), current: z.string().max(150), recommended: z.string().max(150) });
 
 intakeRouter.post("/spot-check", spotCheckLimiter, async (req, res) => {
   const parsed = spotCheckSchema.safeParse(req.body);
@@ -43,7 +43,7 @@ intakeRouter.post("/spot-check", spotCheckLimiter, async (req, res) => {
     return;
   }
   try {
-    res.json(await runSpotCheck(parsed.data.prompt));
+    res.json(await runSpotCheck(parsed.data.prompt, parsed.data.current, parsed.data.recommended));
   } catch {
     res.status(503).json({ error: "Live comparison is unavailable. Your cost estimates are still available." });
   }
