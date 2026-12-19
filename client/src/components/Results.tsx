@@ -20,6 +20,7 @@ import {
   PiggyBank,
   Route,
   Send,
+  Share2,
   TrendingDown,
   Zap,
   type LucideIcon,
@@ -56,6 +57,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
   const [spendBand, setSpendBand] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [shareOptions, setShareOptions] = useState(false);
   const [saved, setSaved] = useState<SaveReportResponse | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -258,7 +260,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
                 ? "Your report email was accepted for sending."
                 : saved.emailNote ?? "Email isn't configured on this deployment — copy your link below."}
             </p>
-            <div className="mx-auto mt-5 max-w-lg rounded-lg border border-line bg-paper p-3 text-left">
+            <div className="mx-auto mt-5 max-w-xl rounded-2xl border border-line bg-paper p-4 text-left sm:p-5">
               <Label htmlFor="public-report-link">Public report link</Label>
               <div className="flex min-w-0 items-center gap-2">
                 <Input id="public-report-link" readOnly value={saved.publicUrl} className="min-w-0 flex-1 border-line bg-white" onFocus={(e) => e.target.select()} />
@@ -279,8 +281,23 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
                 </Button>
               </div>
               <p role="status" className="mt-2 text-xs text-muted">{copyStatus === "failed" ? "Select the link and copy it manually." : copyStatus === "copied" ? "Link copied to clipboard." : ""}</p>
-              <a className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-brand-700 underline underline-offset-4" href={saved.publicUrl} target="_blank" rel="noopener noreferrer">Open report <ArrowRight className="h-4 w-4" /></a>
-              <a className="ml-4 mt-2 inline-flex items-center gap-2 text-sm font-medium text-brand-700 underline underline-offset-4" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("I checked my potential AI cost savings with Calibrate. Explore my report:")}&url=${encodeURIComponent(saved.publicUrl)}`} target="_blank" rel="noopener noreferrer">Share on X</a>
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                <a className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#ff3c64] px-4 py-3 text-sm font-bold text-[#103b46] transition hover:bg-[#ff7894] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2366b9]" href={saved.publicUrl} target="_blank" rel="noopener noreferrer">View your report <ArrowRight className="h-4 w-4" /></a>
+                <a className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#103b46] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#2366b9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2366b9]" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("I checked my potential AI cost savings with Calibrate. Explore my report:")}&url=${encodeURIComponent(saved.publicUrl)}`} target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 fill-current"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-7.4L5.5 22H2.3l7.3-8.4L1.8 2h6.5l4.4 6.7L18.9 2ZM17.8 20h1.7L7.4 4H5.6L17.8 20Z"/></svg> Share on X</a>
+                <button type="button" aria-label="More sharing options" title="Share report" aria-expanded={shareOptions} className="inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full border border-[#103b46]/30 bg-white px-4 text-[#103b46] transition hover:bg-[#e8efed] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2366b9]" onClick={async () => {
+                  if (typeof navigator.share === "function") {
+                    try { await navigator.share({ title: "Calibrate cost report", text: "Explore my estimated AI cost savings.", url: saved.publicUrl }); return; }
+                    catch (err) { if (err instanceof Error && err.name === "AbortError") return; }
+                  }
+                  setShareOptions(v => !v);
+                }}><Share2 className="h-5 w-5" /><span className="text-sm font-semibold sm:hidden">More sharing options</span></button>
+              </div>
+              {shareOptions && <div className="mt-3 flex flex-wrap gap-2 rounded-xl border border-line bg-white p-3" aria-label="Sharing options">
+                <a className="rounded-full border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-canvas" href={`https://wa.me/?text=${encodeURIComponent(saved.publicUrl)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                <a className="rounded-full border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-canvas" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(saved.publicUrl)}`} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                <a className="rounded-full border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-canvas" href={`mailto:?subject=${encodeURIComponent("Calibrate cost report")}&body=${encodeURIComponent(saved.publicUrl)}`}>Email</a>
+                <button type="button" className="rounded-full border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-canvas" onClick={async () => { try { await navigator.clipboard.writeText(saved.publicUrl); setCopyStatus("copied"); } catch { setCopyStatus("failed"); } }}>Copy link</button>
+              </div>}
             </div>
             <p className="mt-3 text-xs text-muted">
               The public link omits your email and company, but shows your workload and savings.
