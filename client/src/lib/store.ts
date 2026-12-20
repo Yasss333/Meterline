@@ -8,6 +8,7 @@ export interface WizardState {
   results: CostReport | null;
   inferred: InferredField[];
   example?: boolean;
+  actualMonthlySpend?: number;
 }
 
 const EMPTY: WizardState = { workload: null, results: null, inferred: [], example: false };
@@ -29,6 +30,7 @@ export function loadState(): WizardState {
       // Clear only results from workloads actually remapped from a retired model.
       if (state.workload.lines.map((line) => line.model).join("|") !== previousIds) {
         state.results = null;
+        state.actualMonthlySpend = undefined;
         state.inferred = [];
       }
     }

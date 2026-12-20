@@ -1,0 +1,5 @@
+model_id,request_count,total_input_tokens,total_output_tokens,source
+anthropic/claude-sonnet-5-5,1200,2160000,360000,AWS example
+anthropic/claude-sonnet-5-5,800,1360000,200000,AWS example
+google/gemini-4-hydrogen,3500,6300000,1050000,GCP example
+google/gemini-4-hydrogen,1500,2700000,450000,GCP example

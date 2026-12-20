@@ -35,7 +35,7 @@ const LEVER_META: { key: keyof CostReport["leverTotals"]; label: string; icon: L
   { key: "routing", label: "Smart routing", icon: Route, color: "var(--cal-chart-green)" },
 ];
 
-export function Results({ report, workload, readOnly = false, celebrateSavings = false, startCallRequest = false }: { report: CostReport; workload: Workload; readOnly?: boolean; celebrateSavings?: boolean; startCallRequest?: boolean }) {
+export function Results({ report, workload, readOnly = false, celebrateSavings = false, startCallRequest = false, actualMonthlySpend }: { report: CostReport; workload: Workload; readOnly?: boolean; celebrateSavings?: boolean; startCallRequest?: boolean; actualMonthlySpend?: number }) {
   const [website, setWebsite] = useState("");
   const [email, setEmail] = useState("");
   const [priceAlerts, setPriceAlerts] = useState(false);
@@ -123,6 +123,17 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
           </div>
         </Card>
       </div>
+
+      {actualMonthlySpend !== undefined && (
+        <Card>
+          <h2 className="text-lg font-semibold text-ink">Billed vs. estimated monthly cost</h2>
+          <dl className="mt-3 grid grid-cols-2 gap-4 tabular-nums">
+            <div><dt className="text-sm text-muted">Billed spend you entered</dt><dd className="text-xl font-semibold text-ink">{fmt(actualMonthlySpend)}</dd></div>
+            <div><dt className="text-sm text-muted">Estimated list-price spend</dt><dd className="text-xl font-semibold text-ink">{fmt(report.totals.currentMonthly)}</dd></div>
+          </dl>
+          <p className="mt-3 text-sm text-muted">Your bill may include credits, contracted prices, or other charges. Savings above use the list-price estimate. Your billed amount stays in this browser.</p>
+        </Card>
+      )}
 
       <Card className={highSavings ? "border-brand-500/40 bg-brand-600/10" : undefined}>
         <h2 className="flex items-center gap-2 text-lg font-semibold text-ink"><Layers className="h-4 w-4" /> Optional Meterline offer estimate</h2>

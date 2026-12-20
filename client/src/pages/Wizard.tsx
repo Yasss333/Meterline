@@ -6,7 +6,7 @@ import { newLine, useWizardState } from "../lib/store";
 import { IntakeBox } from "../components/IntakeBox";
 import { WorkloadForm } from "../components/WorkloadForm";
 
-import { Badge, Button, Card } from "../components/ui";
+import { Badge, Button, Card, Input, Label } from "../components/ui";
 
 const Results = lazy(() => import("../components/Results").then(({ Results }) => ({ default: Results })));
 
@@ -14,6 +14,7 @@ type Step = "input" | "results";
 
 export default function Wizard() {
   const { state, update, reset } = useWizardState();
+  const [billedSpend, setBilledSpend] = useState(() => state.actualMonthlySpend?.toString() ?? "");
   const [step, setStep] = useState<Step>(state.results ? "results" : "input");
   const [calculating, setCalculating] = useState(false);
   const [celebrateSavings, setCelebrateSavings] = useState(false);
@@ -29,7 +30,8 @@ export default function Wizard() {
   const handleParsed = (result: IntakeResult) => {
     setCalcError(null);
     if (result.workload) {
-      update({ workload: result.workload, results: null, inferred: result.inferred, example: false });
+      setBilledSpend("");
+      update({ workload: result.workload, actualMonthlySpend: undefined, results: null, inferred: result.inferred, example: false });
       setIntakeNote(
         result.inferred.length > 0
           ? `Parsed ${result.workload.lines.length} line(s). Review the inferred values before calculating.`
@@ -43,11 +45,16 @@ export default function Wizard() {
 
   const runCalculate = async () => {
     if (parsing || calculating) return;
+    const amount = billedSpend.trim();
+    if (amount && (!/^\d+(?:\.\d{1,2})?$/.test(amount) || Number(amount) > 1_000_000_000)) {
+      setCalcError("Enter billed spend from $0 to $1 billion, with up to two decimal places.");
+      return;
+    }
     setCalculating(true);
     setCalcError(null);
     try {
       const report = await calculate(workload);
-      update({ workload, results: report });
+      update({ workload, results: report, actualMonthlySpend: amount === "" ? undefined : Number(amount) });
       setCelebrateSavings(true);
       setStep("results");
       window.scrollTo({ top: 0 });
@@ -60,6 +67,7 @@ export default function Wizard() {
 
   const startOver = () => {
     reset();
+    setBilledSpend("");
     setCelebrateSavings(false);
     setStep("input");
     setIntakeNote(null);
@@ -83,7 +91,7 @@ export default function Wizard() {
           </Button>
         </div>
         {state.example && <div role="status" className="mb-5 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-muted"><strong className="text-ink">Illustrative sample report.</strong> Edit the workload to use your own figures before saving or sharing.</div>}
-        <Suspense fallback={<p role="status">Loading report…</p>}><Results report={state.results} workload={state.workload} readOnly={state.example} celebrateSavings={celebrateSavings} /></Suspense>
+        <Suspense fallback={<p role="status">Loading report…</p>}><Results report={state.results} workload={state.workload} readOnly={state.example} celebrateSavings={celebrateSavings} actualMonthlySpend={state.actualMonthlySpend} /></Suspense>
       </div>
     );
   }
@@ -102,7 +110,8 @@ export default function Wizard() {
       <div className="space-y-6">
         <IntakeBox onParsed={handleParsed} onLoading={setParsing} disabled={calculating} onExample={(hasDraft) => {
           if ((state.workload || hasDraft) && !window.confirm("Replace your current workload and draft with illustrative sample data?")) return false;
-          update({ workload: { lines: [
+          setBilledSpend("");
+          update({ actualMonthlySpend: undefined, workload: { lines: [
             { ...newLine(), requestsPerMonth: 50000, avgInputTokens: 2000, avgOutputTokens: 500, cacheablePrefixShare: 0.5 },
             { ...newLine(), model: "anthropic/claude-sonnet-5-5", provider: "Anthropic", taskType: "classification_extraction", requestsPerMonth: 100000, avgInputTokens: 1000, avgOutputTokens: 100, cacheablePrefixShare: 0, batchableShare: 1 },
           ] }, results: null, inferred: [], example: true });
@@ -114,7 +123,8 @@ export default function Wizard() {
           setIntakeNote("Enter or edit your workload below. No AI is needed.");
           focusReview();
         }} onImported={(next) => {
-          update({ workload: next, results: null, inferred: [], example: false });
+          setBilledSpend("");
+          update({ actualMonthlySpend: undefined, workload: next, results: null, inferred: [], example: false });
           setCalcError(null);
           setIntakeNote(`Imported ${next.lines.length} workload line(s). Review the estimates before calculating.`);
           focusReview();
@@ -153,6 +163,15 @@ export default function Wizard() {
             });
             update({ workload: next, results: null, inferred, example: false });
           }} />
+          <div className="mt-6 max-w-md">
+            <Label htmlFor="billed-monthly-spend">Actual monthly spend in USD (optional)</Label>
+            <Input id="billed-monthly-spend" inputMode="decimal" maxLength={14} value={billedSpend}
+              aria-describedby="billed-spend-help" onChange={(event) => {
+                setBilledSpend(event.target.value);
+                setCalcError(null);
+              }} />
+            <p id="billed-spend-help" className="mt-2 text-xs text-muted">Use your bill for the same month and workloads. The amount stays in this browser and is excluded from shared reports.</p>
+          </div>
           </fieldset>
         </Card>
 

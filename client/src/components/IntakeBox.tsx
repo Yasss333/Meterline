@@ -116,6 +116,10 @@ export function IntakeBox({ onParsed, onImported, onLoading, onManual, onExample
         }} className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50">Load sample workload</button>
         <p className="text-xs text-muted">Explore sample numbers without AI. Replaces current inputs; review before calculating.</p>
       </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        <a className="text-ink underline underline-offset-4" href="/samples/cloud-usage.csv" download>Download sample CSV</a>
+        <a className="text-ink underline underline-offset-4" href="https://github.com/Yasss333/Meterline/blob/main/CLOUD_USAGE_IMPORT.md" target="_blank" rel="noopener noreferrer">AWS and GCP export guide</a>
+      </div>
       <p className="text-xs text-muted">{file ? "Import replaces the current workload. CSV processing happens locally in your browser." : "CSV files should contain model, request count, input tokens and output tokens. Avoid including sensitive data."}</p>
     </section>
   );
