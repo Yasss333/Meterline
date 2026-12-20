@@ -50,3 +50,10 @@ Hours below are approximate, based on my own record. Day 1 work is recorded retr
 **Learned:** Testing with a larger usage file helped me check the full flow. It also made me think more carefully about how the report explains the difference between self-serve savings and the hypothetical Meterline offer.
 **Stuck on:** I spent most of my debugging time refining `engine.ts`, making intake reliable across LLM providers, and getting the changes working on Render and Vercel. It took several attempts to separate provider failures from schema validation errors.
 **Tomorrow:** Follow up on interview replies, gather feedback on the live calculator, and use it to decide what to improve before submission. Review the completed retrospective against the assignment.
+
+## Day 6 — 2026-12-20
+**Hours worked:** Not recorded yet.
+**Shipped today:** Recorded my first product review with Amit Vishwakarma, a senior backend engineer, after a roughly 10-minute call. I used his feedback to stop recommending models for zero-usage workloads, keep cents in results, improve the small-savings message, and clarify what public reports expose and how routing estimates work. The production build and 44 automated tests passed, and I pushed the fixes. I recorded his feedback in [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md).
+**Learned:** People can read a small dollar saving as a sign that their setup is efficient. Showing the percentage alongside the dollar amount and explaining the effort of switching helps them make a better decision.
+**Stuck on:** I still need to confirm Amit’s company stage and whether he manages paid LLM API usage. His feedback also pointed to the need for an AI/ML practitioner’s view on the model-quality assumptions.
+**Tomorrow:** Follow up on the remaining conversations and use the feedback to prioritize the next changes.
