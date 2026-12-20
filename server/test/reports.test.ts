@@ -56,6 +56,11 @@ test("save a report and fetch its public version without lead details", async ()
     expect(html).not.toContain("Private-Test-Role");
     expect(html).toContain("Anyone with this link");
     expect(html).toContain("Routing assumptions");
+    expect(html).toContain("Candidate to test");
+    expect(html).toContain("Estimated model-switch savings");
+    expect(html).toContain("Quality check.");
+    expect(html).toContain("Run representative support chats");
+    expect(html).toContain("Estimated total savings");
     expect(html).toContain("fall below your quality requirement");
     expect(html).toMatch(/\$\d+\.\d{2}\/mo/);
     expect(html).not.toContain("Request a call");

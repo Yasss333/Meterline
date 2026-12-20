@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { getReport } from "../db.js";
 import { renderOgImage } from "../og.js";
 import { config } from "../config.js";
-import { formatReportUsd as fmtUsd, routingExplanation, METERLINE_CALL_SAVINGS_THRESHOLD, type ReportRecord } from "@meterline/shared";
+import { formatReportUsd as fmtUsd, routingExplanation, TASK_QUALITY_CHECKS, METERLINE_CALL_SAVINGS_THRESHOLD, type ReportRecord } from "@meterline/shared";
 
 export const shareRouter = Router();
 
@@ -101,7 +101,13 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
       (l) => `<tr>
         <td>${esc(l.line.model)}</td>
         <td>${l.line.requestsPerMonth.toLocaleString()}</td>
-        <td>${l.recommended ? esc(l.recommended.label) : "No usage to optimize"}</td>
+        <td class="model-option">${l.recommended ? `
+          <strong>${l.recommended.model === l.line.model ? "Keep current model" : "Candidate to test"}</strong>
+          <div>${esc(l.recommended.label)}</div>
+          ${l.recommended.model === l.line.model ? "" : `<small>Estimated model-switch savings: ${fmtUsd(l.leverSavings.downgrade)}/mo</small>`}
+          <small>Quality tiers are catalog estimates. Quality on this workload hasn’t been tested.</small>
+          <small><strong>Quality check.</strong> ${esc(TASK_QUALITY_CHECKS[l.line.taskType])}</small>
+        ` : "No usage to optimize"}</td>
         <td>${fmtUsd(l.currentMonthlyCost)}</td>
         <td>${fmtUsd(l.optimizedMonthlyCost)}</td>
         <td><strong>${fmtUsd(l.savingsMonthly)}/mo</strong></td>
@@ -151,6 +157,8 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
   .table-wrap{overflow-x:auto;background:white;border:1px solid #dce0d6;border-radius:12px;padding:20px}
   table{width:100%;border-collapse:collapse;font-size:14px;min-width:650px}
   th,td{text-align:left;padding:14px 10px;border-bottom:1px solid #dce0d6}
+  .model-option{min-width:225px}
+  .model-option small{display:block;margin-top:6px;line-height:1.45}
   tbody tr:last-child td{border-bottom:0}
   th{color:#536567;font-weight:600;font-size:12px}
   a.btn{display:inline-flex;align-items:center;justify-content:center;background:#103b46;color:#fff;padding:14px 24px;border-radius:40px;text-decoration:none;font-size:14px;font-weight:700}
@@ -194,7 +202,7 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
   <section class="table-wrap" tabindex="0" aria-label="Workload breakdown">
   <h2>Workload breakdown</h2>
   <table>
-    <thead><tr><th>Current model</th><th>Requests/mo</th><th>Recommended</th><th>Now</th><th>Optimized</th><th>Savings</th></tr></thead>
+    <thead><tr><th>Current model</th><th>Requests/mo</th><th>Model option</th><th>Now</th><th>Optimized</th><th>Estimated total savings</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
   </section>

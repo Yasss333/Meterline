@@ -30,11 +30,10 @@ Amit reviewed Calibarate from a backend and product perspective. He tried the ba
 - Most surprising finding
 - Product change informed by the conversation
 
-## Conversation 3
+## Conversation 3 — Pratap Ambrale
 
-- Name or initials
-- Role and company stage
-- Approximate monthly LLM API spend
-- Three or more direct quotes
-- Most surprising finding
-- Product change informed by the conversation
+**Feedback summary:** As relayed by the builder, Pratap flagged that a lower-cost model can read like a production recommendation even when its quality is based on a catalog tier. The user needs a way to see what is estimated and what to check on their own workload.
+
+**Product change:** The calculator and shared reports now show a model switch as **Candidate to test**, with estimated model-switch savings and a quality check for the task. For example, an extraction workload suggests testing both setups on the same labeled examples and comparing field accuracy and invalid outputs. When the current model remains the lowest-cost option in the estimate, the report says **Keep current model**. The cost engine is unchanged.
+
+**Interview details to confirm:** Role, company stage, monthly LLM API spend, conversation length, and direct quotes.

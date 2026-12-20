@@ -22,6 +22,7 @@ import {
   routingExplanation,
   METERLINE_CALL_SAVINGS_THRESHOLD,
   TASK_TYPE_LABELS,
+  TASK_QUALITY_CHECKS,
   type CostReport,
   type Workload,
 } from "@meterline/shared";
@@ -171,7 +172,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
       <Card>
         <header className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-widest text-[#b92345]">Model analysis</p>
-          <h3 className="mt-2 text-2xl font-semibold tracking-tight text-ink">Workload recommendations</h3>
+          <h3 className="mt-2 text-2xl font-semibold tracking-tight text-ink">Model candidates by workload</h3>
           <p className="mt-2 text-base text-muted">Compare estimated costs and quality tiers for each workload.</p>
         </header>
         <div className="space-y-6">
@@ -187,16 +188,20 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
                   <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted">{TASK_TYPE_LABELS[l.line.taskType]}</p>
                     <p className="mt-2 break-all text-base text-muted">{l.line.model}</p>
-                    <div className="mt-2 flex items-center gap-2 text-xl font-semibold text-ink"><ArrowRight className="h-5 w-5 shrink-0 text-[#ff3c64]" />{l.recommended.label}</div>
+                    <p className="mt-3 text-sm font-semibold text-ink">{l.recommended.model === l.line.model ? "Keep current model" : "Candidate to test"}</p>
+                    <div className="mt-1 flex items-center gap-2 text-xl font-semibold text-ink">{l.recommended.label}</div>
+                    {l.recommended.model !== l.line.model && <p className="mt-1 text-sm text-positive">Estimated model-switch savings: {fmt(l.leverSavings.downgrade)}/mo</p>}
                   </div>
                   <div className="min-w-[150px]">
                     <p className="text-sm text-muted">Estimated monthly cost</p>
                     <div className="mt-1 flex items-center gap-2 text-xl tabular-nums"><span className="text-muted line-through">{fmt(l.currentMonthlyCost)}</span><ArrowRight className="h-4 w-4 text-muted"/><strong className="text-positive">{fmt(l.optimizedMonthlyCost)}</strong></div>
-                    <p className="mt-1 text-sm font-medium text-positive">Save {fmt(l.savingsMonthly)}/mo</p>
+                    <p className="mt-1 text-sm font-medium text-positive">Estimated total savings: {fmt(l.savingsMonthly)}/mo</p>
                   </div>
                 </div>
                 <p className="mt-3 text-xs text-muted">{l.line.requestsPerMonth.toLocaleString()} requests/mo · {l.line.avgInputTokens.toLocaleString()} input / {l.line.avgOutputTokens.toLocaleString()} output tokens per request</p>
-                <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted">{l.recommended.reason.split(" Quality tiers are provisional estimates")[0]}</p>
+                {l.recommended.model === l.line.model && <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted">{l.recommended.reason.split(" Quality tiers are provisional estimates")[0]}</p>}
+                <p className="mt-3 text-sm text-muted">Quality tiers are catalog estimates. Quality on your workload hasn’t been tested.</p>
+                <p className="mt-2 text-sm text-muted"><strong>Quality check.</strong> {TASK_QUALITY_CHECKS[l.line.taskType]}</p>
                 <p className="mt-2 text-sm text-muted"><strong>Routing.</strong> {routingExplanation(l)}</p>
               </div>
               <div className="p-5 sm:p-6">
@@ -213,7 +218,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
                       {l.topOptions.map((o) => (
                         <tr key={o.model} className="border-b border-line last:border-0">
                           <td className="py-5 pr-5">
-                            <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-ink">{o.label}{o.model === l.recommended?.model && <span className="rounded-full bg-positive/10 px-2 py-1 text-xs font-medium text-positive">Recommended</span>}</div>
+                            <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-ink">{o.label}{o.model === l.recommended?.model && <span className="rounded-full bg-positive/10 px-2 py-1 text-xs font-medium text-positive">{o.model === l.line.model ? "Keep current model" : "Candidate to test"}</span>}</div>
                             <p className="mt-1 text-sm text-muted">{o.meetsRequirement ? "Matches estimated quality tier" : "Below requested quality tier"}</p>
                           </td>
                           <td className="py-5 pr-5">
@@ -233,7 +238,6 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
           ))}
         </div>
         <div className="mt-6 border-t border-line pt-4 text-sm leading-relaxed text-muted">
-          Quality tiers are provisional estimates, not validated equivalence. Evaluate representative tasks before switching.
           <div className="mt-2 flex flex-wrap gap-4">
             <a className="font-medium text-brand-700 underline underline-offset-4" href="https://github.com/Yasss333/Meterline/blob/main/MODEL_TIERS.md" target="_blank" rel="noopener noreferrer">Quality methodology</a>
             <a className="font-medium text-brand-700 underline underline-offset-4" href="https://github.com/Yasss333/Meterline/blob/main/PRICING_SOURCES.md" target="_blank" rel="noopener noreferrer">Pricing sources</a>
