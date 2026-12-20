@@ -27,7 +27,7 @@ test("save a report and fetch its public version without lead details", async ()
     const saved = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, company: "Private", workload, results: {} }),
+      body: JSON.stringify({ email, company: "Private-Test-Company", role: "Private-Test-Role", workload, results: {} }),
     });
     expect(saved.status).toBe(201);
     const { id } = await saved.json();
@@ -52,6 +52,12 @@ test("save a report and fetch its public version without lead details", async ()
     expect(html).toContain("Optional Meterline offer estimate");
     expect(html).toContain("a product by Meterline");
     expect(html).not.toContain(email);
+    expect(html).not.toContain("Private-Test-Company");
+    expect(html).not.toContain("Private-Test-Role");
+    expect(html).toContain("Anyone with this link");
+    expect(html).toContain("Routing assumptions");
+    expect(html).toContain("fall below your quality requirement");
+    expect(html).toMatch(/\$\d+\.\d{2}\/mo/);
     expect(html).not.toContain("Request a call");
 
     const highSavingsReport = await fetch(url, {
@@ -80,6 +86,7 @@ test("save a report and fetch its public version without lead details", async ()
     expect(og.headers.get("content-type")).toContain("image/png");
     expect(report).not.toHaveProperty("email");
     expect(report).not.toHaveProperty("company");
+    expect(report).not.toHaveProperty("role");
   } finally {
     server.close();
     vi.unstubAllEnvs();

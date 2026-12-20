@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { getReport } from "../db.js";
 import { renderOgImage } from "../og.js";
 import { config } from "../config.js";
-import { METERLINE_CALL_SAVINGS_THRESHOLD, type ReportRecord } from "@meterline/shared";
+import { formatReportUsd as fmtUsd, routingExplanation, METERLINE_CALL_SAVINGS_THRESHOLD, type ReportRecord } from "@meterline/shared";
 
 export const shareRouter = Router();
 
@@ -22,10 +22,6 @@ function esc(s: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-}
-
-function fmtUsd(n: number): string {
-  return `$${Math.round(n).toLocaleString()}`;
 }
 
 /** Public, sanitized payload — email/company/role are never exposed. */
@@ -105,7 +101,7 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
       (l) => `<tr>
         <td>${esc(l.line.model)}</td>
         <td>${l.line.requestsPerMonth.toLocaleString()}</td>
-        <td>${esc(l.recommended.label)}</td>
+        <td>${l.recommended ? esc(l.recommended.label) : "No usage to optimize"}</td>
         <td>${fmtUsd(l.currentMonthlyCost)}</td>
         <td>${fmtUsd(l.optimizedMonthlyCost)}</td>
         <td><strong>${fmtUsd(l.savingsMonthly)}/mo</strong></td>
@@ -202,6 +198,10 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
     <tbody>${rows}</tbody>
   </table>
   </section>
+  ${r.lines.some((line) => line.recommended) ? `<section class="card" aria-labelledby="routing-heading">
+    <h2 id="routing-heading">Routing assumptions</h2>
+    <ul>${r.lines.filter((line) => line.recommended).map((line) => `<li><strong>${esc(line.line.model)}.</strong> ${esc(routingExplanation(line))}</li>`).join("")}</ul>
+  </section>` : ""}
   <section class="card" aria-labelledby="meterline-offer-heading">
     <h2 id="meterline-offer-heading">Optional Meterline offer estimate</h2>
     <p class="sub">A hypothetical 20% committed-capacity discount on the list price of this workload gives an estimated discount of <strong>${fmtUsd(r.leverTotals.committedCapacity)}/mo</strong> and an estimated Meterline price of <strong>${fmtUsd(r.totals.currentMonthly - r.leverTotals.committedCapacity)}/mo</strong>. This scenario is separate from self-serve savings and subject to contract terms.</p>
@@ -210,7 +210,7 @@ shareRouter.get("/report/:id", shareLimiter, async (req, res) => {
   </section>
   ${r.legacyAdjusted ? '<p class="sub">Historical report: the Meterline estimate uses the list prices stored with this report.</p>' : ""}
   <a class="btn cta" href="${esc(config.publicBaseUrl)}">Analyze your own workload — free</a> <a class="btn cta" target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(`My estimated AI savings: ${savings}/month with Calibarate.`)}&amp;url=${encodeURIComponent(canonical)}">Share on X</a>
-  <p class="foot">Public report — no personal data shown. Run your own analysis at ${esc(config.publicBaseUrl.replace(/^https?:\/\//, ""))}.</p>
+  <p class="foot">Anyone with this link can view the models, usage volumes, and cost and savings estimates. Email, company, and role are excluded. Run your own analysis at ${esc(config.publicBaseUrl.replace(/^https?:\/\//, ""))}.</p>
 </main></body></html>`);
 });
 

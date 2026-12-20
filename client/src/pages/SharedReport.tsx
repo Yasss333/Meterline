@@ -38,7 +38,7 @@ export default function SharedReport() {
     <div className="mx-auto max-w-5xl px-4 py-10">
       <div className="mb-6 flex items-center justify-between">
         <Link to="/" className="text-sm text-muted hover:text-ink">← Calibarate</Link>
-        <span className="text-xs text-muted">Shared report · no personal data</span>
+        <span className="text-xs text-muted">Public report · anyone with the link can view it</span>
       </div>
       <Results report={report.results} workload={report.workload} readOnly={!startCallRequest} startCallRequest={startCallRequest} />
     </div>

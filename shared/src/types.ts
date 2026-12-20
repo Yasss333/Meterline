@@ -94,7 +94,7 @@ export interface LineResult {
     label: string;
     tier: number;
     reason: string;
-  };
+  } | null;
   optimizedMonthlyCost: number;
   savingsMonthly: number;
   savingsPct: number;
@@ -125,7 +125,7 @@ export interface CostReport {
   };
   leverTotals: LineResult["leverSavings"];
   verdict: {
-    kind: "high_savings" | "moderate" | "already_efficient" | "insufficient_data";
+    kind: "high_savings" | "moderate" | "low_savings" | "insufficient_data";
     headline: string;
     detail: string;
   };

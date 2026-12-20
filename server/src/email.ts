@@ -1,3 +1,4 @@
+import { formatReportUsd } from "@meterline/shared";
 import nodemailer from "nodemailer";
 import { Resend } from "resend";
 import { config } from "./config.js";
@@ -62,11 +63,11 @@ export async function sendReportEmail(
       from: transport === "resend" ? config.emailFrom : `Calibrate <${config.gmailAddress}>`,
       to,
       text: `Your Calibarate cost report is ready. View your estimates: ${reportUrl}`,
-      subject: `Your LLM cost report: ~$${Math.round(savingsMonthly).toLocaleString()}/mo in savings`,
+      subject: `Your LLM cost report: ~${formatReportUsd(savingsMonthly)}/mo in savings`,
       html: `
         <div style="font-family:system-ui,sans-serif;max-width:560px">
           <h2 style="color:#103b46">Your Calibarate cost report is ready</h2>
-          <p>We found roughly <strong>$${Math.round(savingsMonthly).toLocaleString()}/month</strong> in reachable savings on your LLM workload.</p>
+          <p>We found roughly <strong>${formatReportUsd(savingsMonthly)}/month</strong> in reachable savings on your LLM workload.</p>
           <p><a href="${reportUrl}" style="display:inline-block;background:#2366b9;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">View your report</a></p>
           <p style="color:#64748b;font-size:13px">This public link shows your workload and estimates. It omits your email and company name.</p>
         </div>`,

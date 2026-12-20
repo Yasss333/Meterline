@@ -3,6 +3,7 @@ import {
   computeLineResult,
   computeReport,
   separateLegacyReport,
+  routingExplanation,
   TASK_TYPES,
   QUALITY_REQUIREMENTS,
   monthlyCost,
@@ -112,7 +113,7 @@ describe("computeLineResult", () => {
     const r = computeLineResult(baseLine);
     expect(r.savingsMonthly).toBeGreaterThan(0);
     expect(r.optimizedMonthlyCost).toBeLessThan(r.currentMonthlyCost);
-    expect(r.recommended.tier).toBeGreaterThanOrEqual(2); // good_enough bar
+    expect(r.recommended?.tier).toBeGreaterThanOrEqual(2); // good_enough bar
   });
 
   it("reconciles all self-serve levers and the separate commitment exactly", () => {
@@ -134,11 +135,22 @@ describe("computeLineResult", () => {
     expect(r.currentMonthlyCost).toBe(0);
     expect(r.savingsMonthly).toBe(0);
     expect(r.leverSavings.committedCapacity).toBe(0);
+    expect(r.recommended).toBeNull();
+    expect(r.topOptions).toEqual([]);
+    const zeroRequests = computeReport({ lines: [{ ...baseLine, requestsPerMonth: 0 }] });
+    expect(zeroRequests.lines[0]?.recommended).toBeNull();
+    expect(zeroRequests.verdict.headline).toBe("No usage to optimize");
+  });
+
+  it("explains the routing split and why some workloads have no routing estimate", () => {
+    expect(routingExplanation(computeLineResult({ ...baseLine, taskType: "chat", qualityRequirement: "cheapest" }))).toContain("10% of requests");
+    expect(routingExplanation(computeLineResult({ ...baseLine, qualityRequirement: "frontier" }))).toContain("frontier-quality");
+    expect(routingExplanation(computeLineResult({ ...baseLine, taskType: "agentic", qualityRequirement: "cheapest" }))).toContain("not modeled");
   });
 
   it("respects the frontier quality bar — never recommends below tier 3", () => {
     const r = computeLineResult({ ...baseLine, qualityRequirement: "frontier" });
-    expect(r.recommended.tier).toBe(3);
+    expect(r.recommended?.tier).toBe(3);
     expect(r.leverSavings.routing).toBe(0); // no easy-traffic routing at frontier bar
   });
 
@@ -193,7 +205,8 @@ describe("computeReport", () => {
       ],
     });
     expect(report.totals.savingsMonthly).toBeLessThan(50);
-    expect(report.verdict.kind).toBe("already_efficient");
+    expect(report.verdict.kind).toBe("low_savings");
+    expect(report.verdict.detail).toContain("percentage");
   });
 });
 

@@ -32,6 +32,31 @@ export const EASY_ROUTE_SHARE: Record<TaskType, number> = {
   agentic: 0,
 };
 
+const reportCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+export function formatReportUsd(amount: number): string {
+  return reportCurrency.format(amount);
+}
+
+export function hasTokenUsage(line: WorkloadLine): boolean {
+  return line.requestsPerMonth > 0 && (line.avgInputTokens > 0 || line.avgOutputTokens > 0);
+}
+
+export function routingExplanation(result: LineResult): string {
+  const { line } = result;
+  if (!hasTokenUsage(line)) return "No routing estimate for a workload with zero usage.";
+  if (line.qualityRequirement === "frontier") return "Routing is excluded for frontier-quality workloads.";
+  const share = EASY_ROUTE_SHARE[line.taskType];
+  if (share === 0) return "Routing is not modeled for this task type.";
+  if (line.qualityRequirement === "good_enough") {
+    return "Routing is excluded here because the modeled lower-tier route would fall below your quality requirement.";
+  }
+  const assumption = `The estimate assumes ${Math.round(share * 100)}% of requests are routine enough for an economy model. That split is a task-level assumption.`;
+  return result.leverSavings.routing > 0
+    ? `${assumption} Validate the split and model quality on real requests before switching.`
+    : `${assumption} Within the qualifying options, the modeled split adds no savings after the other changes.`;
+}
+
 interface PriceContext {
   useCache: boolean;
   useBatch: boolean;
@@ -187,6 +212,18 @@ function recommendationReason(
  * Order: downgrade -> caching -> batch -> routing. Committed capacity is a separate scenario.
  */
 export function computeLineResult(line: WorkloadLine): LineResult {
+  if (!hasTokenUsage(line)) {
+    return {
+      line,
+      currentMonthlyCost: 0,
+      recommended: null,
+      optimizedMonthlyCost: 0,
+      savingsMonthly: 0,
+      savingsPct: 0,
+      leverSavings: { downgrade: 0, caching: 0, batch: 0, routing: 0, committedCapacity: 0 },
+      topOptions: [],
+    };
+  }
   const current = getModel(line.model);
 
   const qualifying = MODELS.filter((m) => !m.preview && qualifies(m, line));
@@ -307,7 +344,7 @@ export function computeReport(workload: Workload): CostReport {
     lines,
     totals: { ...totals, savingsAnnual: totals.savingsMonthly * 12, savingsPct },
     leverTotals: { ...leverTotals, committedCapacity: totals.currentMonthly * COMMITTED_CAPACITY_DISCOUNT },
-    verdict: reportVerdict(workload.lines.some((l) => l.requestsPerMonth > 0), totals.savingsMonthly),
+    verdict: reportVerdict(workload.lines.some(hasTokenUsage), totals.savingsMonthly),
   };
 }
 
@@ -316,30 +353,30 @@ function reportVerdict(hasVolume: boolean, savingsMonthly: number): CostReport["
   if (!hasVolume) {
     verdict = {
       kind: "insufficient_data",
-      headline: "Add request volumes to see savings",
+      headline: "No usage to optimize",
       detail:
-        "We need monthly request counts to price your workload. Fill in the form and we'll recalculate instantly.",
+        "The workload has no requests or token usage. Add nonzero volume and token counts to compare model costs.",
     };
   } else if (savingsMonthly > METERLINE_CALL_SAVINGS_THRESHOLD) {
     verdict = {
       kind: "high_savings",
-      headline: `$${Math.round(savingsMonthly).toLocaleString()}/mo in estimated savings`,
+      headline: `${formatReportUsd(savingsMonthly)}/mo in estimated savings`,
       detail:
         "At this scale, Meterline's committed-use capacity and routing gateway may capture additional savings, subject to contract terms and workload validation. Worth a conversation.",
     };
   } else if (savingsMonthly >= 50) {
     verdict = {
       kind: "moderate",
-      headline: `$${Math.round(savingsMonthly).toLocaleString()}/mo in estimated savings`,
+      headline: `${formatReportUsd(savingsMonthly)}/mo in estimated savings`,
       detail:
         "Estimated opportunity. Validate model quality before switching and confirm caching and batch eligibility.",
     };
   } else {
     verdict = {
-      kind: "already_efficient",
-      headline: "Your stack already looks efficient",
+      kind: "low_savings",
+      headline: savingsMonthly > 0 ? `${formatReportUsd(savingsMonthly)}/mo in estimated savings` : "No savings found in this estimate",
       detail:
-        "Savings are under $50/month. When saving your report, you can opt in to updates if your estimated savings change.",
+        "Savings are under $50/month. Use the percentage and the effort of switching to decide whether a change is worthwhile.",
     };
   }
 
@@ -350,12 +387,19 @@ function reportVerdict(hasVolume: boolean, savingsMonthly: number): CostReport["
 export function separateLegacyReport(report: CostReport): CostReport {
   const commitment = report.totals.currentMonthly * COMMITTED_CAPACITY_DISCOUNT;
   if (report.savingsBasis === "self_serve") {
-    if (report.leverTotals.committedCapacity === commitment && report.lines.every(
-      (line) => line.leverSavings.committedCapacity === line.currentMonthlyCost * COMMITTED_CAPACITY_DISCOUNT,
+    const verdict = reportVerdict(report.lines.some(({ line }) => hasTokenUsage(line)), report.totals.savingsMonthly);
+    if (report.verdict.headline === verdict.headline && report.verdict.detail === verdict.detail &&
+      report.verdict.kind === verdict.kind && report.leverTotals.committedCapacity === commitment && report.lines.every(
+      (line) => line.leverSavings.committedCapacity === line.currentMonthlyCost * COMMITTED_CAPACITY_DISCOUNT &&
+        (hasTokenUsage(line.line) || (line.recommended === null && line.topOptions.length === 0)),
     )) return report;
     return {
       ...report,
-      lines: report.lines.map((line) => ({ ...line, leverSavings: {
+      verdict,
+      lines: report.lines.map((line) => ({
+        ...line,
+        ...(hasTokenUsage(line.line) ? {} : { recommended: null, topOptions: [] }),
+        leverSavings: {
         ...line.leverSavings, committedCapacity: line.currentMonthlyCost * COMMITTED_CAPACITY_DISCOUNT,
       } })),
       leverTotals: { ...report.leverTotals, committedCapacity: commitment },
@@ -373,5 +417,5 @@ export function separateLegacyReport(report: CostReport): CostReport {
   return separateLegacyReport({ ...report, savingsBasis: "self_serve", legacyAdjusted: true, lines,
     totals: { currentMonthly, optimizedMonthly, savingsMonthly, savingsAnnual: savingsMonthly * 12,
       savingsPct: currentMonthly > 0 ? 100 * savingsMonthly / currentMonthly : 0 },
-    verdict: reportVerdict(lines.some(line => line.line.requestsPerMonth > 0), savingsMonthly) });
+    verdict: reportVerdict(lines.some(({ line }) => hasTokenUsage(line)), savingsMonthly) });
 }

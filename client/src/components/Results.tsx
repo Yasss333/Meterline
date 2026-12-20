@@ -18,6 +18,8 @@ import {
 import {
   SPEND_BAND_LABELS,
   SPEND_BANDS,
+  formatReportUsd as fmt,
+  routingExplanation,
   METERLINE_CALL_SAVINGS_THRESHOLD,
   TASK_TYPE_LABELS,
   type CostReport,
@@ -25,11 +27,6 @@ import {
 } from "@meterline/shared";
 import { saveReport, type SaveReportResponse } from "../lib/api";
 import { Button, Card, Input, Label, Select } from "./ui";
-
-const fmt = (n: number) =>
-  n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${Math.round(n).toLocaleString()}`;
-
-const exactUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const LEVER_META: { key: keyof CostReport["leverTotals"]; label: string; icon: LucideIcon; color: string }[] = [
   { key: "downgrade", label: "Model downgrade", icon: TrendingDown, color: "var(--color-brand-500)" },
@@ -131,8 +128,8 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
         <h2 className="flex items-center gap-2 text-lg font-semibold text-ink"><Layers className="h-4 w-4" /> Optional Meterline offer estimate</h2>
         <p className="mt-2 text-sm text-muted">Assumes a 20% committed-capacity discount on the list price of your current workload. This estimate is subject to contract terms and is separate from self-serve savings.</p>
         <dl className="mt-3 grid grid-cols-2 gap-4">
-          <div><dt className="text-xs text-muted">Estimated discount</dt><dd className="text-lg font-semibold text-positive">{exactUsd.format(report.leverTotals.committedCapacity)}/mo</dd></div>
-          <div><dt className="text-xs text-muted">Estimated Meterline price</dt><dd className="text-lg font-semibold text-ink">{exactUsd.format(report.totals.currentMonthly - report.leverTotals.committedCapacity)}/mo</dd></div>
+          <div><dt className="text-xs text-muted">Estimated discount</dt><dd className="text-lg font-semibold text-positive">{fmt(report.leverTotals.committedCapacity)}/mo</dd></div>
+          <div><dt className="text-xs text-muted">Estimated Meterline price</dt><dd className="text-lg font-semibold text-ink">{fmt(report.totals.currentMonthly - report.leverTotals.committedCapacity)}/mo</dd></div>
         </dl>
         {highSavings && !readOnly && !saved && (
           <>
@@ -151,10 +148,10 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
         <h3 className="text-lg font-semibold text-ink">How your savings are calculated</h3>
         <p className="mt-2 text-sm text-muted">We start with your estimated list-price bill, then subtract each saving once. These are monthly USD estimates, not a quote or a guarantee.</p>
         <dl className="mt-4 space-y-2 text-sm tabular-nums">
-          <div className="flex flex-wrap justify-between gap-2"><dt>Current estimated spend</dt><dd className="font-semibold">{exactUsd.format(report.totals.currentMonthly)}</dd></div>
-          {LEVER_META.map(({ key, label }) => <div key={key} className="flex flex-wrap justify-between gap-2 text-muted"><dt>{label}</dt><dd className={report.leverTotals[key] > 0 ? "text-positive" : ""}>{report.leverTotals[key] > 0 ? "−" : ""}{exactUsd.format(report.leverTotals[key])}</dd></div>)}
-          <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-3"><dt className="font-semibold">Optimized spend</dt><dd className="font-semibold">{exactUsd.format(report.totals.optimizedMonthly)}</dd></div>
-          <div className="flex flex-wrap justify-between gap-2 font-semibold text-positive"><dt>Independent savings</dt><dd>{exactUsd.format(report.totals.savingsMonthly)}</dd></div>
+          <div className="flex flex-wrap justify-between gap-2"><dt>Current estimated spend</dt><dd className="font-semibold">{fmt(report.totals.currentMonthly)}</dd></div>
+          {LEVER_META.map(({ key, label }) => <div key={key} className="flex flex-wrap justify-between gap-2 text-muted"><dt>{label}</dt><dd className={report.leverTotals[key] > 0 ? "text-positive" : ""}>{report.leverTotals[key] > 0 ? "−" : ""}{fmt(report.leverTotals[key])}</dd></div>)}
+          <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-3"><dt className="font-semibold">Optimized spend</dt><dd className="font-semibold">{fmt(report.totals.optimizedMonthly)}</dd></div>
+          <div className="flex flex-wrap justify-between gap-2 font-semibold text-positive"><dt>Independent savings</dt><dd>{fmt(report.totals.savingsMonthly)}</dd></div>
         </dl>
         <p className="mt-4 text-xs leading-relaxed text-muted">Prices use your request volume and average input/output tokens. Cache hits and batch eligibility must be confirmed on your workload; model quality may vary. The optional Meterline commitment is excluded. Rounded amounts may differ by a cent. <a className="underline underline-offset-4" href="https://github.com/Yasss333/Meterline/blob/main/COST_ENGINE_AUDIT.md" target="_blank" rel="noopener noreferrer">Calculation methodology</a>.</p>
       </Card>
@@ -168,7 +165,12 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
         </header>
         <div className="space-y-6">
           {report.lines.map((l) => (
-            <article key={l.line.id} className="overflow-hidden rounded-2xl border border-line">
+            !l.recommended ? (
+              <article key={l.line.id} className="rounded-2xl border border-line bg-paper p-5">
+                <p className="break-all font-medium text-ink">{l.line.model}</p>
+                <p className="mt-1 text-sm text-muted">No usage to optimize. Estimated cost is {fmt(0)}/mo.</p>
+              </article>
+            ) : <article key={l.line.id} className="overflow-hidden rounded-2xl border border-line">
               <div className="bg-paper p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-5">
                   <div className="min-w-0">
@@ -184,6 +186,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
                 </div>
                 <p className="mt-3 text-xs text-muted">{l.line.requestsPerMonth.toLocaleString()} requests/mo · {l.line.avgInputTokens.toLocaleString()} input / {l.line.avgOutputTokens.toLocaleString()} output tokens per request</p>
                 <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted">{l.recommended.reason.split(" Quality tiers are provisional estimates")[0]}</p>
+                <p className="mt-2 text-sm text-muted"><strong>Routing.</strong> {routingExplanation(l)}</p>
               </div>
               <div className="p-5 sm:p-6">
                 <h4 className="mb-4 text-lg font-semibold text-ink">Compare model options</h4>
@@ -199,7 +202,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
                       {l.topOptions.map((o) => (
                         <tr key={o.model} className="border-b border-line last:border-0">
                           <td className="py-5 pr-5">
-                            <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-ink">{o.label}{o.model === l.recommended.model && <span className="rounded-full bg-positive/10 px-2 py-1 text-xs font-medium text-positive">Recommended</span>}</div>
+                            <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-ink">{o.label}{o.model === l.recommended?.model && <span className="rounded-full bg-positive/10 px-2 py-1 text-xs font-medium text-positive">Recommended</span>}</div>
                             <p className="mt-1 text-sm text-muted">{o.meetsRequirement ? "Matches estimated quality tier" : "Below requested quality tier"}</p>
                           </td>
                           <td className="py-5 pr-5">
@@ -236,7 +239,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
               <li key={name}>
                 <div className="mb-1 flex justify-between gap-3 text-sm">
                   <span>{name}</span>
-                  <strong>{exactUsd.format(value)}/mo</strong>
+                  <strong>{fmt(value)}/mo</strong>
                 </div>
                 <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-canvas">
                   <div className="h-full rounded-full" style={{
@@ -254,17 +257,6 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
       )}
 
       {report.legacyAdjusted && <p className="text-xs text-muted">Historical report: the Meterline estimate uses the list prices stored with this report.</p>}
-      {!highSavings && (
-        <Card>
-          <h3 className="text-sm font-semibold text-ink">Honest take</h3>
-          <p className="mt-1 text-sm text-muted">
-            {report.totals.savingsMonthly < 50
-              ? "Your setup is already close to optimal — savings under $50/mo aren't worth churn. Save your report to revisit your estimates later."
-              : "Solid savings available. The model swaps above are the fastest win; caching and batch come next."}
-          </p>
-        </Card>
-      )}
-
       <Card>
         <h3 className="text-lg font-semibold text-ink">Live model comparisons <span className="ml-2 text-xs font-medium text-muted">Upcoming</span></h3>
         <p className="mt-1 text-sm text-muted">Running the same prompt on two models requires provider access. You can already compare estimated costs, quality tiers, and trade-offs above.</p>
@@ -320,7 +312,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
               </div>}
             </div>
             <p className="mt-3 text-xs text-muted">
-              The public link omits your email and company, but shows your workload and savings.
+              Anyone with the link can see your model names, usage volumes, and cost and savings estimates. Your email, company, and role are excluded.
             </p>
           </div>
         ) : (
@@ -336,6 +328,7 @@ export function Results({ report, workload, readOnly = false, celebrateSavings =
                   : "Save a shareable report link and receive it by email when email delivery is available."}
               </p>
             </div>
+            <p className="text-sm text-muted">Anyone with the report link can see your models, usage volumes, and cost and savings estimates. Your email, company, and role are excluded. Share only if you’re comfortable with those workload details being public.</p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="email">Email *</Label>

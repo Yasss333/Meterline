@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import React from "react";
-import type { CostReport } from "@meterline/shared";
+import { formatReportUsd as fmtUsd, type CostReport } from "@meterline/shared";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -19,12 +19,6 @@ const fonts = [
   { name: "Inter", data: loadFont("Inter-Regular.ttf"), weight: 400 as const, style: "normal" as const },
   { name: "Inter", data: loadFont("Inter-Bold.ttf"), weight: 700 as const, style: "normal" as const },
 ];
-
-function fmtUsd(n: number): string {
-  return n >= 1000
-    ? `$${(n / 1000).toFixed(1)}k`
-    : `$${Math.round(n).toLocaleString()}`;
-}
 
 /** Branded, dynamic 1200x630 social preview. */
 export async function renderOgImage(report: CostReport): Promise<Buffer> {
