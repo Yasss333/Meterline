@@ -56,7 +56,7 @@ Describe the workload to parse:
 ```ts
 import { getModel } from "./models.js";
 import { z } from "zod";
-import { QUALITY_REQUIREMENTS, SPEND_BANDS, TASK_TYPES } from "./types.js";
+import { QUALITY_REQUIREMENTS, TASK_TYPES } from "./types.js";
 
 const share = z.number().min(0).max(1);
 
@@ -65,8 +65,8 @@ export const WorkloadLineInputSchema = z.object({
   provider: z.string().min(1).max(60),
   model: z.string().min(1).max(120),
   requestsPerMonth: z.number().int().min(0).max(500_000_000),
-  avgInputTokens: z.number().int().min(1).max(2_000_000),
-  avgOutputTokens: z.number().int().min(1).max(500_000),
+  avgInputTokens: z.number().int().min(0).max(2_000_000),
+  avgOutputTokens: z.number().int().min(0).max(500_000),
   taskType: z.enum(TASK_TYPES),
   qualityRequirement: z.enum(QUALITY_REQUIREMENTS),
   cacheablePrefixShare: share,
@@ -146,5 +146,17 @@ export const IntakeResultSchema = z.object({
 });
 ```
 
-Catalog constraints limit model selection to known entries. The inferred fields let users review estimates before calculating. Zod enforces types, catalog membership, bounds, required inference metadata, and unique field paths matching extracted values before results reach the editable form. The browser also validates the HTTP response and enforces a 40-second timeout. Inference labels describe the model's reported assumptions, not independent verification of what the user supplied. The user reviews and edits the fields, then selects See my savings once; there is no additional confirmation dialog. Historical failed prompt iterations are pending a documented reproduction or contemporaneous notes.
+Catalog constraints limit model selection to known entries. The inferred fields let users review estimates before calculating. Zod enforces types, catalog membership, bounds, required inference metadata, and unique field paths matching extracted values before results reach the editable form. The browser also validates the HTTP response and enforces a 40-second timeout. Inference labels describe the model's reported assumptions, not independent verification of what the user supplied. The user reviews and edits the fields, then selects See my savings once; there is no additional confirmation dialog.
+
+## Unsuccessful iteration and deployed rerun
+
+The earlier intake requested a JSON object and relied on server-side validation to catch invalid output. The following test reached Groq on Render but fell back to manual entry after validation failed:
+
+```text
+We run 50000 GPT-4o mini customer support chats monthly, each with 1000 input tokens and 200 output tokens. No caching and all chats are real time. Good enough quality is fine.
+```
+
+The Render log recorded a Zod validation error. The response body was never captured, so the specific failing field is unknown. In the same test, the free router timed out and the then-configured free Llama endpoint returned 404.
+
+I enabled [Groq strict structured output](server/src/openrouter.ts), included the model catalog and allowed task and quality values in the provider schema, and kept the shared Zod checks and editable review step. The strict Groq format requires a reason on each inference entry. The shared validator accepts an optional reason for responses from the other providers. On the deployed rerun, the input produced 50,000 requests per month, 1,000 input tokens, and 200 output tokens, plus an inference note about the catalog model substituted for GPT-4o mini. The production calculator accepted that workload. The old and new observations describe a debugging rerun with synthetic input.
 

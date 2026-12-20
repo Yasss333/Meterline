@@ -21,14 +21,23 @@ Amit reviewed Calibarate from a backend and product perspective. He tried the ba
 
 [LinkedIn profile excerpt showing Amit’s name and role](docs/customer-feedback/amit-vishwakarma-profile.png)
 
-## Conversation 2
+## Conversation 2 — Ganesh Pratap
 
-- Name or initials
-- Role and company stage
-- Approximate monthly LLM API spend
-- Three or more direct quotes
-- Most surprising finding
-- Product change informed by the conversation
+**Role:** AI/ML engineer at Quantiphi, as reported by the builder. Ganesh is a college alumnus of the builder.
+
+**Format:** WhatsApp discussion. Interview duration, company stage, monthly LLM API spend, and paid-usage eligibility still need confirmation.
+
+Ganesh asked me to ground Calibarate in the metrics a business already has. He pointed to measured token usage and billed cost as practical starting points, and asked how a team using AWS or Google Cloud could bring those figures into the app. I initially thought about cloud integrations as direct account connections. His feedback helped me see that an export and upload workflow was enough to test whether the data actually makes the report more useful.
+
+Excerpts from the written feedback provided:
+
+- “try to ground to real world metrics.”
+- “go for very generic thing like cost and token usage”
+- “look into incorporating GCP or AWS logs and how your application can be onboarded there”
+
+**Most surprising finding:** A user may already know what they paid and still need help understanding the usage behind it. Showing their bill separately from the estimate makes the comparison easier to trust.
+
+**Product change:** I added an AWS and GCP export guide, a downloadable synthetic usage CSV, and an optional billed-spend field that stays in the user's browser. I verified the sample upload and comparison locally. A real account export still needs verification. [Cloud usage changes](https://github.com/Yasss333/Meterline/commit/93df86d)
 
 ## Conversation 3 — Pratap Ambrale
 

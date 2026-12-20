@@ -1,43 +1,22 @@
 # Tests
 
-Run `npm install`, then `npm run build -w shared` and `npm test` from the root. Run `npm run lint` and `npm run typecheck` for the other CI checks.
+Install dependencies with `npm ci`. Run `npm run build -w shared` and then `npm test`. Run `npm run typecheck`, `npm run lint`, and `npm run build` for the remaining local checks. GitHub CI runs these checks on pushes to `main`.
 
-## shared/test/engine.test.ts
+| Test file | Cases | What it covers |
+| --- | ---: | --- |
+| `shared/test/engine.test.ts` | 21 | List-price math, cache eligibility and zero unverified savings, cache-hit pricing, batch eligibility, Groq batch/cache exclusion, long-context pricing, no time-of-day discount as batch, catalog IDs, cheaper qualifying models, savings reconciliation without double-counting, zero usage, routing explanation, frontier quality, ranked options, separate 20% list-price commitment, multiple lines, low-savings wording, and historical reports. |
+| `shared/test/schemas.test.ts` | 7 | Valid intake, invalid task types, bounds, empty workloads, missing inference metadata, unsupported model/provider combinations, invalid inference paths or values, HTTP fallback shape, and boundary values. |
+| `shared/test/usageCsv.test.ts` | 6 | Request-weighted aggregation, unsupported models, zero token averages, malformed quoting and row length, 100,000-row import, and size/aggregate limits. |
+| `server/test/openrouter.test.ts` | 6 | Valid bounded free-router extraction, quota exhaustion, invalid completions, disabled AI, timeout without partial data, and the ordered Groq → OpenRouter Free → Llama fallback. Provider responses are simulated. |
+| `server/test/reports.test.ts` | 1 | Save and retrieve a report, reconcile commitment and independent savings, verify money formatting, candidate quality checks and routing disclosures, keep lead fields private, check the high-savings call link, and serve an Open Graph image. The default run uses in-memory storage. |
+| `server/test/email.test.ts` | 3 | Mock email acceptance with canonical report link, provider rejection, and network failure. |
 
-- computes plain list-price cost correctly.
-- applies cache discount only to the prefix share.
-- applies batch multiplier to the batchable share.
-- ignores caching for providers without cache pricing.
-- recommends a cheaper qualifying model and reports positive savings.
-- reconciles the four self-serve levers and independent totals across every catalog model, task, quality choice and 0/50/100% shares; commitment remains separate.
-- respects the frontier quality bar — never recommends below tier 3.
-- returns top 3 options all from the qualifying pool first.
-- committed capacity is exactly 20% of list-price spend and is kept separate from self-serve savings.
-- zero-token workloads have no artificial costs; historical reports are adjusted without repricing and conversion is idempotent.
-- aggregates multiple lines without cross-line interference.
-- flags already-efficient workloads honestly.
+The suite contains **44 automated tests**. It exceeds the brief's minimum of eight tests, including five engine tests and two LLM validation tests. Engine reconciliation verifies that the four self-serve levers sum to headline savings and that the list-price commitment stays separate.
 
-## shared/test/schemas.test.ts
+## Manual checks and evidence
 
-- accepts a well-formed intake result.
-- rejects output with an invalid task type.
-- rejects shares outside 0..1 and absurd volumes.
-- rejects empty line arrays and missing inference metadata.
-- rejects unsupported model/provider pairs, invalid inferred paths and mismatched values.
-- validates the HTTP result, including manual fallback.
-- accepts boundary values.
-
-## server/test/reports.test.ts
-
-- save a report and fetch its public version without lead details.
-
-The report route test checks that public retrieval excludes lead details. Live database and Gmail delivery still require deployment verification.
-
-## Additions
-
-- `shared/test/usageCsv.test.ts` verifies quoted exports, request-weighted token averages, and rejection of retired model IDs.
-- `server/test/openrouter.test.ts` verifies dynamic free-router requests with zero-price limits, schema-validated outputs with inference annotations, and fallback on quota exhaustion, invalid JSON, disabled AI, and provider timeouts.
-- `server/test/email.test.ts` verifies provider acceptance, rejection, and network failure without sending real email.
-
-Run these with `npm test` after building the shared package. Live inference, CSV export variants, alert scheduling and delivery, and the deployed widget still require end-to-end verification.
-
+- **Final live smoke test:** The deployed intake extracted a synthetic Claude workload with 200,000 monthly requests, 2,000 input tokens, and 400 output tokens per request. The live calculator returned $3,200.00 list-price spend, $844.80 optimized spend, and a separate $640.00 Meterline discount. The download endpoint served the sample CSV, and the existing public report showed a quality check and sharing notice.
+- **Production intake:** Synthetic single- and two-model descriptions parsed via Groq on Render and calculated successfully. See [the intake failure and rerun](PROMPTS.md#unsuccessful-iteration-and-deployed-rerun).
+- **CSV import:** Uploaded the cloud sample and checked the two aggregated rows, weighted token counts, private billed amount, and exact list-price estimate. See [Day 6](BUILD_LOG.md#day-6--2026-12-20).
+- **Model comparison:** The app shows estimated cost, catalog quality tiers, and task-specific checks. Live provider output comparisons are marked upcoming. The brief treats live spot-checks as a bonus. The intake regression and engine tests do not establish equivalent model quality or customer conversion lift.
+- **Deployment:** The automated report and email tests verify response behavior. A final inbox receipt and real cloud-account exports still require live verification.
