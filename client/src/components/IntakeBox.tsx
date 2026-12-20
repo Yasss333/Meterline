@@ -80,10 +80,10 @@ export function IntakeBox({ onParsed, onImported, onLoading, onManual, onExample
         <h3 className="text-lg font-semibold text-ink">Describe your workload</h3>
         <p className="mt-1 text-sm text-muted">Enter a description or attach a monthly usage CSV. Review the details before calculating.</p>
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="rounded-2xl border border-line bg-white p-4 shadow-sm transition focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-500">
+      <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="rounded-2xl border border-line bg-surface p-4 shadow-sm transition-colors focus-within:border-brand-500/75">
         {file && <div className="mb-3 flex w-fit max-w-full items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2 text-sm">
           <span className="min-w-0 truncate">{file.name}</span>
-          <button type="button" disabled={loading || disabled} aria-label="Remove CSV attachment" onClick={() => setFile(null)} className="shrink-0 rounded-full p-1 hover:bg-white"><X className="h-4 w-4" /></button>
+          <button type="button" disabled={loading || disabled} aria-label="Remove CSV attachment" onClick={() => setFile(null)} className="shrink-0 rounded-full p-1 hover:bg-surface"><X className="h-4 w-4" /></button>
         </div>}
         <textarea rows={4} aria-label="Describe your workload" value={text} disabled={loading || disabled || !!file} onChange={(e) => setText(e.target.value)} placeholder={file ? "CSV ready to import. Remove the attachment to use a text description." : "Tell us how you use AI models, your monthly requests, and typical token usage…"} maxLength={4000} style={{ outline: "none", boxShadow: "none", border: "none" }} className="block w-full resize-none border-0 bg-transparent px-1 py-2 text-base leading-relaxed text-ink placeholder:text-muted focus:outline-none focus:ring-0 disabled:opacity-70" />
         <input ref={picker} type="file" accept=".csv,text/csv" className="hidden" disabled={loading || disabled} onChange={(e) => {
@@ -103,7 +103,7 @@ export function IntakeBox({ onParsed, onImported, onLoading, onManual, onExample
             <button type="button" disabled={loading || disabled || !!file} onClick={() => setText(EXAMPLE)} className="text-sm text-muted hover:text-ink disabled:opacity-50">Use sample text</button>
             <button type="button" disabled={disabled} onClick={enterManually} className="text-sm font-medium text-ink underline underline-offset-4 disabled:opacity-50">{loading ? "Cancel and enter manually" : "Enter manually"}</button>
           </div>
-          <button type="submit" disabled={loading || disabled || (!file && text.trim().length < 10)} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#103b46] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2366b9] disabled:opacity-50">
+          <button type="submit" disabled={loading || disabled || (!file && text.trim().length < 10)} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-action px-4 py-2.5 text-sm font-semibold text-on-action hover:bg-action-hover disabled:bg-canvas disabled:text-muted">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
             {loading ? "Processing…" : file ? "Import CSV" : "Parse workload"}
           </button>
